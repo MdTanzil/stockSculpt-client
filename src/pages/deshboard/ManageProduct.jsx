@@ -21,7 +21,8 @@ import useShop from "@/hooks/useShop";
 import imageUpload from "@/utility/imageUpload";
 import ProductImportDialog from "@/components/ProductImportDialog";
 import { isLowStock } from "@/utils/lowStock";
-import { Plus, Search, Upload } from "lucide-react";
+import { downloadProductsCsv } from "@/utils/productCsv";
+import { Download, Plus, Search, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
@@ -295,6 +296,13 @@ const ManageProduct = () => {
               startIcon={<Upload className="h-4 w-4" />}
             >
               Import CSV
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => downloadProductsCsv(filteredProducts)}
+              startIcon={<Download className="h-4 w-4" />}
+            >
+              Export CSV
             </Button>
           </Stack>
         ) : null}

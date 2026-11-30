@@ -107,6 +107,27 @@ export const parseCsv = (text) => {
   return { headers, rows, error: null };
 };
 
+// Download the given products as a CSV file, using the same columns
+// as the import template, so the file can be edited and imported back.
+// Values that are not set stay empty (a low-stock threshold of 0 is a
+// real value and is kept).
+export const downloadProductsCsv = (products) => {
+  exportCsv(
+    "products.csv",
+    PRODUCT_CSV_HEADERS,
+    (products || []).map((product) => [
+      product.name ?? "",
+      product.price ?? "",
+      product.discountPrice ?? "",
+      product.stock ?? "",
+      product.lowStockThreshold ?? "",
+      product.category ?? "",
+      product.barcode ?? "",
+      product.description ?? "",
+    ])
+  );
+};
+
 // The template file: the headers plus two example rows (one plain, one
 // with a discount price and a barcode). Download via the shared CSV
 // exporter so the format matches what the reports export.

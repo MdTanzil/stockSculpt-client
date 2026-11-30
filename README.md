@@ -28,7 +28,9 @@ manage shops and users.
   the customer "You saved" total. Many products at once: the Import CSV
   button downloads a template and imports a filled-in file, validating
   each row (bad rows are listed with their line number, good rows are
-  still imported) and respecting the plan's product limit
+  still imported) and respecting the plan's product limit; the Export
+  CSV button downloads the currently shown (filtered) products in the
+  same columns, so the file can be edited and imported back
 - Order management — create orders, update status, per-shop order lists,
   inline status change from the orders table, plus search by order number
   or product name and a status filter. Creating an order checks stock
