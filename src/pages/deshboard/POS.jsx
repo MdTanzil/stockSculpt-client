@@ -59,6 +59,9 @@ const POS = () => {
   // product's current stock; the server re-checks stock at sale time.
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  // Customer details — optional, recorded on the sale.
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [isCompleting, setIsCompleting] = useState(false);
   // The completed sale, once the server confirms it.
   const [sale, setSale] = useState(null);
@@ -303,9 +306,13 @@ const POS = () => {
           quantity: line.quantity,
         })),
         paymentMethod,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
       });
       setSale(res.data);
       setCart([]);
+      setCustomerName("");
+      setCustomerPhone("");
       toast.success("Sale completed.");
       refetch();
       orderRefetch();
@@ -334,6 +341,12 @@ const POS = () => {
               Order {shortId(sale._id)} · {formatDate(sale.createdAt)} ·{" "}
               {sale.paymentMethod === "card" ? "Card" : "Cash"}
             </Typography>
+            {sale.customerName ? (
+              <Typography variant="body1" color="text.secondary">
+                Customer: {sale.customerName}
+                {sale.customerPhone ? ` · ${sale.customerPhone}` : ""}
+              </Typography>
+            ) : null}
             <Box sx={{ mt: 3, textAlign: "left" }}>
               {(sale.products || []).map((item, index) => (
                 <Box
@@ -758,6 +771,23 @@ const POS = () => {
                     {formatPrice(total)}
                   </Typography>
                 </Box>
+                {/* Customer — optional, recorded on the sale. */}
+                <TextField
+                  label="Customer name (optional)"
+                  fullWidth
+                  size="small"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  sx={{ mt: 2 }}
+                />
+                <TextField
+                  label="Customer phone (optional)"
+                  fullWidth
+                  size="small"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  sx={{ mt: 1.5 }}
+                />
                 <ToggleButtonGroup
                   value={paymentMethod}
                   exclusive

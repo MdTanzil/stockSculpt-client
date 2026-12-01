@@ -132,6 +132,16 @@ const OrderTable = ({
                       sx={{ ml: 1, height: 20, fontSize: "0.625rem" }}
                     />
                   ) : null}
+                  {order.customerName ? (
+                    <Typography
+                      variant="caption"
+                      display="block"
+                      color="text.secondary"
+                      sx={{ fontFamily: "inherit" }}
+                    >
+                      {order.customerName}
+                    </Typography>
+                  ) : null}
                 </TableCell>
                 <TableCell sx={{ fontWeight: 500 }}>
                   {order.shop?.name || "Unknown Shop"}

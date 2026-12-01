@@ -32,8 +32,8 @@ manage shops and users.
   CSV button downloads the currently shown (filtered) products in the
   same columns, so the file can be edited and imported back
 - Order management — create orders, update status, per-shop order lists,
-  inline status change from the orders table, plus search by order number
-  or product name and a status filter. Creating an order checks stock
+  inline status change from the orders table, plus search by order number,
+  product name or customer name and a status filter. Creating an order checks stock
   and decrements it (the picker shows what is on hand); cancelling an
   order gives the stock back, and deleting one does too
 - Activity log — an append-only record of who changed what in the shop

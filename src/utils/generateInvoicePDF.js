@@ -94,6 +94,24 @@ const buildInvoiceDoc = (order, shop) => {
       { align: "right" }
     );
   }
+  // The customer — only shown when the order recorded one (orders
+  // created before these fields existed have none).
+  if (order.customerName) {
+    pdf.text(
+      `Customer: ${order.customerName}`,
+      pageWidth - margin,
+      leftY + 25,
+      { align: "right" }
+    );
+  }
+  if (order.customerPhone) {
+    pdf.text(
+      `Phone: ${order.customerPhone}`,
+      pageWidth - margin,
+      leftY + 31,
+      { align: "right" }
+    );
+  }
 
   // --- Items table ---
   const items = order.products || [];

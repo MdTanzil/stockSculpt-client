@@ -80,6 +80,9 @@ const ManageOrder = () => {
 
   // Get the selected value
   const selectedStatus = watch("orderStatus");
+  // Customer details — optional, recorded on the order.
+  const customerName = watch("customerName");
+  const customerPhone = watch("customerPhone");
 
   const handleCloseDialog = () => {
     setOpen(false);
@@ -89,8 +92,9 @@ const ManageOrder = () => {
     setSearchTerm("");
   };
 
-  // Filter the orders table by search text (order number or product
-  // name) and by status — same pattern as the product filters.
+  // Filter the orders table by search text (order number, product
+  // name or customer name) and by status — same pattern as the
+  // product filters.
   const filteredOrders = useMemo(() => {
     const query = orderSearchTerm.trim().toLowerCase().replace(/^#/, "");
     return (orders || []).filter((order) => {
@@ -100,6 +104,8 @@ const ManageOrder = () => {
       // The displayed order number (#XXXXXX) is the last 6 chars of the
       // Mongo _id, so matching the full _id covers both forms.
       if (String(order._id || "").toLowerCase().includes(query)) return true;
+      if ((order.customerName || "").toLowerCase().includes(query))
+        return true;
       return (order.products || []).some((item) =>
         (item.product?.name || "").toLowerCase().includes(query)
       );
@@ -145,6 +151,8 @@ const ManageOrder = () => {
         })),
         orderStatus: selectedStatus || "pending",
         totalPrice,
+        customerName: (customerName || "").trim(),
+        customerPhone: (customerPhone || "").trim(),
       };
 
       if (selectedOrder) {
@@ -215,6 +223,8 @@ const ManageOrder = () => {
         }))
     );
     setValue("orderStatus", order.orderStatus);
+    setValue("customerName", order.customerName || "");
+    setValue("customerPhone", order.customerPhone || "");
     setSearchTerm("");
     setOpen(true);
   };
@@ -347,6 +357,21 @@ const ManageOrder = () => {
                 value={`$${totalPrice}`}
               />
 
+              {/* Customer — optional, recorded on the order and shown
+                  on the table, the invoice and the receipt. */}
+              <TextField
+                label="Customer name (optional)"
+                fullWidth
+                value={customerName || ""}
+                onChange={(e) => setValue("customerName", e.target.value)}
+              />
+              <TextField
+                label="Customer phone (optional)"
+                fullWidth
+                value={customerPhone || ""}
+                onChange={(e) => setValue("customerPhone", e.target.value)}
+              />
+
               <FormControl fullWidth error={!!errors.orderStatus}>
                 <InputLabel id="order-status-label">Order Status</InputLabel>
                 <Select
@@ -393,11 +418,11 @@ const ManageOrder = () => {
             }}
           >
             <TextField
-              placeholder="Search orders by number or product..."
+              placeholder="Search orders by number, product or customer..."
               size="small"
               value={orderSearchTerm}
               onChange={(e) => setOrderSearchTerm(e.target.value)}
-              aria-label="Search orders by number or product"
+              aria-label="Search orders by number, product or customer"
               sx={{ minWidth: 220, flex: 1 }}
               slotProps={{
                 input: {

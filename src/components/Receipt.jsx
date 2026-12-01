@@ -55,6 +55,8 @@ const Receipt = ({ order, shop }) => {
         <span>{formatDate(order?.createdAt)}</span>
       </div>
       {preparedBy && <div>Prepared by: {preparedBy}</div>}
+      {order?.customerName && <div>Customer: {order.customerName}</div>}
+      {order?.customerPhone && <div>Phone: {order.customerPhone}</div>}
       <div style={divider} />
       {items.map((item, index) => (
         <div key={index} style={{ marginBottom: 4 }}>
