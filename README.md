@@ -33,13 +33,18 @@ manage shops and users.
   same columns, so the file can be edited and imported back
 - Order management — create orders, update status, per-shop order lists,
   inline status change from the orders table, plus search by order number,
-  product name or customer name and a status filter. Creating an order checks stock
+  product name, customer name or customer phone and a status filter. Creating an order checks stock
   and decrements it (the picker shows what is on hand); cancelling an
   order gives the stock back, and deleting one does too
 - Activity log — an append-only record of who changed what in the shop
   (products, orders, POS sales, suppliers, purchase orders, staff, shop
   settings and plan changes), with before → after details, on the
   Activity page with area, action and date filters
+- Customers — every customer who has ordered, grouped from the name
+  and phone recorded on orders, with their order count, total spent
+  (completed orders) and last order date; "View orders" opens the
+  orders page filtered to that customer. Free on every plan, like
+  the Activity log
 - Supplier management — supplier records with contact details
 - Purchase orders — order stock from suppliers (draft → ordered →
   received / canceled); receiving a purchase order adds its quantities

@@ -10,6 +10,7 @@ import About from "../pages/About";
 import Services from "../pages/Services";
 import CreateShop from "../pages/createShop/CreateShop";
 import Activity from "../pages/deshboard/Activity";
+import Customers from "../pages/deshboard/Customers";
 import CheckOut from "../pages/deshboard/CheckOut";
 import DashboardHome from "../pages/deshboard/DashBoardHome";
 import ManageOrder from "../pages/deshboard/ManageOrder";
@@ -117,6 +118,17 @@ const router = createBrowserRouter([
         element: (
           <PrivateRouter>
             <Activity />
+          </PrivateRouter>
+        ),
+      },
+      {
+        path: "customers",
+        // Like the audit log, the customers list is open to every shop
+        // (free included) and every team member — it is a read-only
+        // view of the shop's own orders.
+        element: (
+          <PrivateRouter>
+            <Customers />
           </PrivateRouter>
         ),
       },

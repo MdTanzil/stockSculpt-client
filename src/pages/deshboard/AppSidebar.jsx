@@ -10,6 +10,7 @@ import {
   BarChart3,
   Box,
   ClipboardList,
+  ContactRound,
   CreditCard,
   File,
   History,
@@ -58,6 +59,11 @@ const AppSidebar = ({ mobileOpen, onMobileClose }) => {
       title: "Activity",
       url: "/dashboard/activity",
       icon: History,
+    },
+    {
+      title: "Customers",
+      url: "/dashboard/customers",
+      icon: ContactRound,
     },
     {
       title: "Suppliers",

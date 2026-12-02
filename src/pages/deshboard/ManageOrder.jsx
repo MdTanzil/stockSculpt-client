@@ -22,6 +22,7 @@ import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
+import { useSearchParams } from "react-router-dom";
 import OrderTable from "./OrderTable";
 
 const ManageOrder = () => {
@@ -38,8 +39,13 @@ const ManageOrder = () => {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   // Filters for the orders table — separate from the dialog's product
-  // search above, which reuses the name `searchTerm`.
-  const [orderSearchTerm, setOrderSearchTerm] = useState("");
+  // search above, which reuses the name `searchTerm`. The Customers
+  // page links here with ?customer=<name or phone>, which prefills
+  // the search so that customer's orders show straight away.
+  const [searchParams] = useSearchParams();
+  const [orderSearchTerm, setOrderSearchTerm] = useState(
+    () => searchParams.get("customer") || ""
+  );
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedProducts, setSelectedProducts] = useState([]);
   // Order waiting on delete confirmation (a MUI dialog, not
@@ -93,8 +99,8 @@ const ManageOrder = () => {
   };
 
   // Filter the orders table by search text (order number, product
-  // name or customer name) and by status — same pattern as the
-  // product filters.
+  // name, customer name or customer phone) and by status — same
+  // pattern as the product filters.
   const filteredOrders = useMemo(() => {
     const query = orderSearchTerm.trim().toLowerCase().replace(/^#/, "");
     return (orders || []).filter((order) => {
@@ -105,6 +111,8 @@ const ManageOrder = () => {
       // Mongo _id, so matching the full _id covers both forms.
       if (String(order._id || "").toLowerCase().includes(query)) return true;
       if ((order.customerName || "").toLowerCase().includes(query))
+        return true;
+      if ((order.customerPhone || "").toLowerCase().includes(query))
         return true;
       return (order.products || []).some((item) =>
         (item.product?.name || "").toLowerCase().includes(query)
