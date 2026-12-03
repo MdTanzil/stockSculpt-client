@@ -48,7 +48,12 @@ manage shops and users.
 - Supplier management — supplier records with contact details
 - Purchase orders — order stock from suppliers (draft → ordered →
   received / canceled); receiving a purchase order adds its quantities
-  to product stock automatically
+  to product stock automatically. One-click restock: the dashboard's
+  low-stock warning has a "Create restock order" button (paid plans,
+  staff and up) that opens a dialog prefilled with the low-stock
+  products, suggested quantities (enough to reach twice each
+  product's low-stock level) and the unit cost from the last purchase
+  of each product — creating it saves a draft purchase order to review
 - Reports — KPI summary, sales by product / category / month, best
   sellers and slow movers, and inventory valuation, with a date-range
   filter and CSV + PDF export for every table
