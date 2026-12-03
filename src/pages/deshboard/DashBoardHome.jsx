@@ -9,10 +9,12 @@ import Typography from "@mui/material/Typography";
 import { BarChart } from "@mui/x-charts/BarChart";
 import useShop from "@/hooks/useShop";
 import OrderStatusBadge from "@/components/order-status-badge";
+import RestockDialog from "@/components/RestockDialog";
 import formatDate from "@/utils/formatDate";
 import {
   graceEndDate,
   isInGrace,
+  isPremium,
 } from "@/utils/subscriptionDates";
 import { isLowStock } from "@/utils/lowStock";
 import {
@@ -22,7 +24,7 @@ import {
   Package,
   ShoppingCart,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 
 const DashboardHome = () => {
@@ -32,7 +34,13 @@ const DashboardHome = () => {
     orders = [],
     isLoading,
     orderLoading,
+    canEdit,
   } = useShop();
+  const [restockOpen, setRestockOpen] = useState(false);
+  // Restock orders are purchase orders — a paid feature, and creating
+  // one needs staff rights. Free shops and viewers keep the plain
+  // warning with its View products link.
+  const canRestock = isPremium(shop) && canEdit;
 
   const totalProducts = products.length;
   const totalOrders = orders.length;
@@ -150,14 +158,25 @@ const DashboardHome = () => {
         <Alert
           severity="warning"
           action={
-            <Button
-              component={RouterLink}
-              to="/dashboard/products"
-              color="inherit"
-              size="small"
-            >
-              View products
-            </Button>
+            <Box sx={{ display: "flex", gap: 1 }}>
+              {canRestock && (
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => setRestockOpen(true)}
+                >
+                  Create restock order
+                </Button>
+              )}
+              <Button
+                component={RouterLink}
+                to="/dashboard/products"
+                color="inherit"
+                size="small"
+              >
+                View products
+              </Button>
+            </Box>
           }
         >
           <AlertTitle>Low stock warning</AlertTitle>
@@ -168,6 +187,12 @@ const DashboardHome = () => {
           ))}
         </Alert>
       )}
+
+      <RestockDialog
+        open={restockOpen}
+        onClose={() => setRestockOpen(false)}
+        lowStockProducts={lowStockProducts}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
