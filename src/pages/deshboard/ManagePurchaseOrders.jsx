@@ -22,11 +22,15 @@ import TableFooter from "@mui/material/TableFooter";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import formatDate from "@/utils/formatDate";
+import generatePurchaseOrderPDF, {
+  openPurchaseOrderPDF,
+} from "@/utils/generatePurchaseOrderPDF";
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
-import { ClipboardList, Pencil, Plus, Trash } from "lucide-react";
+import { ClipboardList, Download, Pencil, Plus, Printer, Trash } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
@@ -58,6 +62,7 @@ const STATUS_CHIP_COLOR = {
 const ManagePurchaseOrders = () => {
   const axiosSecure = useAxiosSecure();
   const {
+    shop,
     products,
     refetch: refetchProducts,
     suppliers,
@@ -615,21 +620,39 @@ const ManagePurchaseOrders = () => {
                     {formatDate(order.createdAt)}
                   </TableCell>
                   <TableCell align="right">
-                    {!canEdit && !canDelete ? (
-                      <Typography variant="body2" color="text.secondary">
-                        —
-                      </Typography>
-                    ) : (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          justifyContent: "flex-end",
-                          alignItems: "center",
-                          gap: 0.5,
-                        }}
-                      >
-                        {canEdit && order.status === "draft" && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        gap: 0.5,
+                      }}
+                    >
+                      {/* Downloading or printing the document is a
+                          read-only action, so every team member gets
+                          it — unlike the edit/delete actions below. */}
+                      <Tooltip title="Download PDF">
+                        <IconButton
+                          size="small"
+                          onClick={() =>
+                            generatePurchaseOrderPDF(order, shop)
+                          }
+                          aria-label={`Download purchase order ${shortId(order._id)} as PDF`}
+                        >
+                          <Download className="h-4 w-4" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Print">
+                        <IconButton
+                          size="small"
+                          onClick={() => openPurchaseOrderPDF(order, shop)}
+                          aria-label={`Print purchase order ${shortId(order._id)}`}
+                        >
+                          <Printer className="h-4 w-4" />
+                        </IconButton>
+                      </Tooltip>
+                      {canEdit && order.status === "draft" && (
                           <Button
                             size="small"
                             variant="contained"
@@ -683,8 +706,7 @@ const ManagePurchaseOrders = () => {
                             <Trash className="h-4 w-4" />
                           </IconButton>
                         )}
-                      </Box>
-                    )}
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}

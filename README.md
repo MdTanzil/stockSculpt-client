@@ -53,7 +53,9 @@ manage shops and users.
   staff and up) that opens a dialog prefilled with the low-stock
   products, suggested quantities (enough to reach twice each
   product's low-stock level) and the unit cost from the last purchase
-  of each product — creating it saves a draft purchase order to review
+  of each product — creating it saves a draft purchase order to review.
+  Every purchase order can be downloaded or printed as a PDF with the
+  shop and supplier details, item costs and notes
 - Reports — KPI summary, sales by product / category / month, best
   sellers and slow movers, and inventory valuation, with a date-range
   filter and CSV + PDF export for every table
