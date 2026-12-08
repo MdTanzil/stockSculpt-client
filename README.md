@@ -30,7 +30,11 @@ manage shops and users.
   each row (bad rows are listed with their line number, good rows are
   still imported) and respecting the plan's product limit; the Export
   CSV button downloads the currently shown (filtered) products in the
-  same columns, so the file can be edited and imported back
+  same columns, so the file can be edited and imported back. The
+  Duplicate button on a product row opens the add form prefilled from
+  that product (name suffixed "(Copy)", barcode left blank since each
+  barcode is unique per shop) so variants take seconds, respecting the
+  plan's product limit like Add Product does
 - Order management — create orders, update status, per-shop order lists,
   inline status change from the orders table, plus search by order number,
   product name, customer name or customer phone and a status filter. Creating an order checks stock

@@ -13,13 +13,14 @@ import TableContainer from "@mui/material/TableContainer";
 import TableFooter from "@mui/material/TableFooter";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
   effectivePrice,
   hasDiscount,
 } from "@/utils/productPrice";
 import { isLowStock } from "@/utils/lowStock";
-import { Package, Pencil, SearchX, Star, Trash } from "lucide-react";
+import { Copy, Package, Pencil, SearchX, Star, Trash } from "lucide-react";
 
 const getInitials = (name = "") =>
   name
@@ -68,6 +69,8 @@ const ProductTable = ({
   products,
   onEdit,
   onDelete,
+  onDuplicate,
+  atLimit,
   canEdit,
   canDelete,
   totalCount,
@@ -232,6 +235,26 @@ const ProductTable = ({
                   </Typography>
                 ) : (
                   <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
+                    {canEdit ? (
+                      <Tooltip
+                        title={
+                          atLimit
+                            ? "Plan limit reached — upgrade to add more products"
+                            : "Duplicate"
+                        }
+                      >
+                        <span>
+                          <IconButton
+                            size="small"
+                            onClick={() => onDuplicate(product)}
+                            disabled={atLimit}
+                            aria-label={`Duplicate ${product.name}`}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                    ) : null}
                     {canEdit ? (
                       <IconButton
                         size="small"

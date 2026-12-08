@@ -21,6 +21,7 @@ import useShop from "@/hooks/useShop";
 import imageUpload from "@/utility/imageUpload";
 import ProductImportDialog from "@/components/ProductImportDialog";
 import { isLowStock } from "@/utils/lowStock";
+import { duplicateFormValues } from "@/utils/duplicateProduct";
 import { downloadProductsCsv } from "@/utils/productCsv";
 import { Download, Plus, Search, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -40,6 +41,9 @@ const ManageProduct = () => {
   // window.confirm — the confirm dialog must be clickable everywhere).
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [editProduct, setEditProduct] = useState(null);
+  // Product being duplicated: the dialog opens in add mode prefilled
+  // from it, so saving creates a new product instead of updating.
+  const [duplicateOf, setDuplicateOf] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [lowStockOnly, setLowStockOnly] = useState(false);
@@ -108,6 +112,7 @@ const ManageProduct = () => {
   const handleCloseDialog = () => {
     setOpen(false);
     setEditProduct(null); // Reset editProduct when dialog is closed
+    setDuplicateOf(null);
     reset(); // Reset the form fields
     setImageUrl(""); // Clear uploaded image URL
   };
@@ -206,13 +211,16 @@ const ManageProduct = () => {
 
       if (response.status === 200 || response.status === 201) {
         toast.success(
-          `Product ${editProduct ? "updated" : "added"} successfully!`
+          `Product ${
+            editProduct ? "updated" : duplicateOf ? "duplicated" : "added"
+          } successfully!`
         );
         refetch();
         reset();
         setImageUrl("");
         setOpen(false);
         setEditProduct(null);
+        setDuplicateOf(null);
       }
     } catch (error) {
       toast.error(
@@ -226,6 +234,7 @@ const ManageProduct = () => {
 
   const handleEdit = (product) => {
     setEditProduct(product);
+    setDuplicateOf(null);
     setValue("name", product.name);
     setValue("description", product.description);
     setValue("price", product.price);
@@ -236,6 +245,17 @@ const ManageProduct = () => {
     setValue("rating", product.rating);
     setValue("barcode", product.barcode || "");
     setImageUrl(product.image);
+    setOpen(true);
+  };
+
+  const handleDuplicate = (product) => {
+    setEditProduct(null);
+    setDuplicateOf(product);
+    const values = duplicateFormValues(product);
+    Object.entries(values).forEach(([field, value]) =>
+      setValue(field, value)
+    );
+    setImageUrl(product.image || "");
     setOpen(true);
   };
 
@@ -315,13 +335,19 @@ const ManageProduct = () => {
         <Dialog open={open} onClose={handleCloseDialog} fullWidth maxWidth="sm">
           <form onSubmit={handleSubmit(onSubmit)}>
             <DialogTitle>
-              {editProduct ? "Edit Product" : "Add Product"}
+              {editProduct
+                ? "Edit Product"
+                : duplicateOf
+                  ? "Duplicate Product"
+                  : "Add Product"}
             </DialogTitle>
             <DialogContent>
               <Typography variant="body2" color="text.secondary" gutterBottom>
                 {editProduct
                   ? "Edit your product details"
-                  : "Add your new product to your shop"}
+                  : duplicateOf
+                    ? `Based on "${duplicateOf.name}" — review the details, then save it as a new product. The barcode is left blank because each barcode can be used once per shop.`
+                    : "Add your new product to your shop"}
               </Typography>
               <Stack spacing={2} sx={{ pt: 1 }}>
                 <TextField
@@ -444,7 +470,11 @@ const ManageProduct = () => {
                 Cancel
               </Button>
               <Button type="submit" variant="contained" disabled={isLoading}>
-                {isLoading ? "Saving..." : "Save Product"}
+                {isLoading
+                  ? "Saving..."
+                  : duplicateOf
+                    ? "Save copy"
+                    : "Save Product"}
               </Button>
             </DialogActions>
           </form>
@@ -540,6 +570,8 @@ const ManageProduct = () => {
               hasActiveFilters={hasActiveFilters}
               onClearFilters={clearFilters}
               onEdit={handleEdit}
+              onDuplicate={handleDuplicate}
+              atLimit={atLimit}
               onDelete={(productId) =>
                 setDeleteTarget(
                   products.find((product) => product._id === productId) ||
