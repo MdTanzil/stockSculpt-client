@@ -45,9 +45,10 @@ const UpdateProduct = () => {
   const { ref: nameRef, ...nameProps } = register("name", {
     required: "Product name is required",
   });
-  const { ref: descriptionRef, ...descriptionProps } = register("description", {
-    required: "Description is required",
-  });
+  // Description is optional — the server schema and CSV import both
+  // allow products without one, so the form must not block saving
+  // (editing or duplicating) a description-less product.
+  const { ref: descriptionRef, ...descriptionProps } = register("description");
   const { ref: priceRef, ...priceProps } = register("price", {
     required: "Price is required",
   });
@@ -176,7 +177,7 @@ const UpdateProduct = () => {
             </div>
             <TextField
               id="description"
-              label="Description"
+              label="Description (optional)"
               fullWidth
               inputRef={descriptionRef}
               {...descriptionProps}
