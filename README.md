@@ -37,7 +37,10 @@ manage shops and users.
   plan's product limit like Add Product does
 - Order management — create orders, update status, per-shop order lists,
   inline status change from the orders table, plus search by order number,
-  product name, customer name or customer phone and a status filter. Creating an order checks stock
+  product name, customer name or customer phone and a status filter. The
+  Export CSV button downloads the currently shown (filtered) orders —
+  order number, date, customer, items, total, status, payment method,
+  source and who prepared it — for accounting or backup. Creating an order checks stock
   and decrements it (the picker shows what is on hand); cancelling an
   order gives the stock back, and deleting one does too
 - Activity log — an append-only record of who changed what in the shop

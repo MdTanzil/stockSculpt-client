@@ -17,8 +17,9 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
+import { downloadOrdersCsv } from "@/utils/orderCsv";
 import { effectivePrice, hasDiscount } from "@/utils/productPrice";
-import { Plus, Search } from "lucide-react";
+import { Download, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
@@ -460,6 +461,18 @@ const ManageOrder = () => {
             {hasActiveFilters && (
               <Button variant="text" size="small" onClick={clearFilters}>
                 Clear filters
+              </Button>
+            )}
+            {canEdit && (
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => downloadOrdersCsv(filteredOrders)}
+                disabled={filteredOrders.length === 0}
+                startIcon={<Download className="h-4 w-4" />}
+                sx={{ ml: "auto" }}
+              >
+                Export CSV
               </Button>
             )}
           </Paper>
