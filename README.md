@@ -52,10 +52,12 @@ manage shops and users.
   (completed orders) and last order date; "View orders" opens the
   orders page filtered to that customer. Free on every plan, like
   the Activity log
-- Supplier management — supplier records with contact details
+- Supplier management — supplier records with contact details, with
+  search by name, contact person, email or phone
 - Purchase orders — order stock from suppliers (draft → ordered →
   received / canceled); receiving a purchase order adds its quantities
-  to product stock automatically. One-click restock: the dashboard's
+  to product stock automatically. The list can be searched by PO
+  number, supplier or product and filtered by status. One-click restock: the dashboard's
   low-stock warning has a "Create restock order" button (paid plans,
   staff and up) that opens a dialog prefilled with the low-stock
   products, suggested quantities (enough to reach twice each

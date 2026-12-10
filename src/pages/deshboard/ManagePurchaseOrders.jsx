@@ -9,6 +9,7 @@ import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 import FormControl from "@mui/material/FormControl";
 import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
@@ -30,8 +31,18 @@ import generatePurchaseOrderPDF, {
 } from "@/utils/generatePurchaseOrderPDF";
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
-import { ClipboardList, Download, Pencil, Plus, Printer, Trash } from "lucide-react";
-import { useState } from "react";
+import { filterPurchaseOrders } from "@/utils/purchaseOrderFilter";
+import {
+  ClipboardList,
+  Download,
+  Pencil,
+  Plus,
+  Printer,
+  Search,
+  SearchX,
+  Trash,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 const headerCellSx = {
@@ -78,6 +89,10 @@ const ManagePurchaseOrders = () => {
   const [supplierId, setSupplierId] = useState("");
   const [items, setItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  // Filters for the purchase orders table — separate from the dialog's
+  // product picker above, which reuses the name `searchTerm`.
+  const [listSearchTerm, setListSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [notes, setNotes] = useState("");
   const [createStatus, setCreateStatus] = useState("draft");
   const [isSaving, setIsSaving] = useState(false);
@@ -271,7 +286,19 @@ const ManagePurchaseOrders = () => {
       };
     });
 
-  const totalCost = (purchaseOrders || []).reduce(
+  const filteredOrders = useMemo(
+    () => filterPurchaseOrders(purchaseOrders, listSearchTerm, statusFilter),
+    [purchaseOrders, listSearchTerm, statusFilter]
+  );
+  const hasActiveFilters =
+    listSearchTerm.trim() !== "" || statusFilter !== "all";
+  const clearFilters = () => {
+    setListSearchTerm("");
+    setStatusFilter("all");
+  };
+
+  // The footer total follows the rows on screen, like the orders table.
+  const totalCost = filteredOrders.reduce(
     (sum, order) => sum + (Number(order.totalCost) || 0),
     0
   );
@@ -559,8 +586,82 @@ const ManagePurchaseOrders = () => {
           </Typography>
         </Paper>
       ) : (
-        <TableContainer component={Paper} variant="outlined" sx={{ mt: 2 }}>
-          <Table size="small">
+        <>
+          <Paper
+            variant="outlined"
+            sx={{
+              mt: 2,
+              mb: 2,
+              p: 1.5,
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 1.5,
+            }}
+          >
+            <TextField
+              placeholder="Search by PO number, supplier or product..."
+              size="small"
+              value={listSearchTerm}
+              onChange={(e) => setListSearchTerm(e.target.value)}
+              aria-label="Search purchase orders by PO number, supplier or product"
+              sx={{ minWidth: 220, flex: 1 }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Search className="h-4 w-4" />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+            <FormControl size="small" sx={{ minWidth: 180 }}>
+              <InputLabel id="po-status-filter-label">Status</InputLabel>
+              <Select
+                labelId="po-status-filter-label"
+                label="Status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter by status"
+              >
+                <MenuItem value="all">All statuses</MenuItem>
+                <MenuItem value="draft">Draft</MenuItem>
+                <MenuItem value="ordered">Ordered</MenuItem>
+                <MenuItem value="received">Received</MenuItem>
+                <MenuItem value="canceled">Canceled</MenuItem>
+              </Select>
+            </FormControl>
+            {hasActiveFilters && (
+              <Button variant="text" size="small" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            )}
+          </Paper>
+          {!filteredOrders.length ? (
+            <Paper variant="outlined" sx={{ py: 6, textAlign: "center" }}>
+              <Box
+                sx={{
+                  color: "text.secondary",
+                  display: "flex",
+                  justifyContent: "center",
+                }}
+              >
+                <SearchX className="h-10 w-10" />
+              </Box>
+              <Typography variant="h6" sx={{ mt: 2 }}>
+                No purchase orders match your filters
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Try adjusting your search or filters.
+              </Typography>
+              <Button variant="outlined" sx={{ mt: 2 }} onClick={clearFilters}>
+                Clear filters
+              </Button>
+            </Paper>
+          ) : (
+            <TableContainer component={Paper} variant="outlined">
+              <Table size="small">
             <TableHead>
               <TableRow>
                 <TableCell sx={headerCellSx}>Order</TableCell>
@@ -577,7 +678,7 @@ const ManagePurchaseOrders = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {purchaseOrders.map((order) => (
+              {filteredOrders.map((order) => (
                 <TableRow key={order._id} sx={zebraRowSx}>
                   <TableCell
                     sx={{
@@ -714,8 +815,11 @@ const ManagePurchaseOrders = () => {
             <TableFooter>
               <TableRow>
                 <TableCell colSpan={2} sx={{ color: "text.secondary" }}>
-                  {purchaseOrders.length} purchase order
-                  {purchaseOrders.length === 1 ? "" : "s"}
+                  {filteredOrders.length !== purchaseOrders.length
+                    ? `Showing ${filteredOrders.length} of ${purchaseOrders.length} purchase orders`
+                    : `${purchaseOrders.length} purchase order${
+                        purchaseOrders.length === 1 ? "" : "s"
+                      }`}
                 </TableCell>
                 <TableCell align="right" sx={{ fontWeight: 500 }}>
                   Total cost
@@ -731,7 +835,9 @@ const ManagePurchaseOrders = () => {
               </TableRow>
             </TableFooter>
           </Table>
-        </TableContainer>
+            </TableContainer>
+          )}
+        </>
       )}
     </div>
   );
