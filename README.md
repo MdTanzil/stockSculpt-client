@@ -37,7 +37,8 @@ manage shops and users.
   plan's product limit like Add Product does
 - Order management — create orders, update status, per-shop order lists,
   inline status change from the orders table, plus search by order number,
-  product name, customer name or customer phone and a status filter. The
+  product name, customer name or customer phone, a status filter and a
+  From/To date-range filter. The
   Export CSV button downloads the currently shown (filtered) orders —
   order number, date, customer, items, total, status, payment method,
   source and who prepared it — for accounting or backup. Creating an order checks stock

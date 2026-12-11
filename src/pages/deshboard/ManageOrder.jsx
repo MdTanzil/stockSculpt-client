@@ -18,6 +18,7 @@ import Typography from "@mui/material/Typography";
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
 import { downloadOrdersCsv } from "@/utils/orderCsv";
+import { filterOrdersByDateRange } from "@/utils/orderDateRange";
 import { effectivePrice, hasDiscount } from "@/utils/productPrice";
 import { Download, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -48,6 +49,9 @@ const ManageOrder = () => {
     () => searchParams.get("customer") || ""
   );
   const [statusFilter, setStatusFilter] = useState("all");
+  // Date-range filter (YYYY-MM-DD from the date inputs; "" = no limit).
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [selectedProducts, setSelectedProducts] = useState([]);
   // Order waiting on delete confirmation (a MUI dialog, not
   // window.confirm — the confirm dialog must be clickable everywhere).
@@ -100,11 +104,12 @@ const ManageOrder = () => {
   };
 
   // Filter the orders table by search text (order number, product
-  // name, customer name or customer phone) and by status — same
-  // pattern as the product filters.
+  // name, customer name or customer phone), by status and by date
+  // range — same pattern as the product filters. The CSV export uses
+  // this same list, so it respects every filter including the dates.
   const filteredOrders = useMemo(() => {
     const query = orderSearchTerm.trim().toLowerCase().replace(/^#/, "");
-    return (orders || []).filter((order) => {
+    const searched = (orders || []).filter((order) => {
       if (statusFilter !== "all" && order.orderStatus !== statusFilter)
         return false;
       if (!query) return true;
@@ -119,14 +124,20 @@ const ManageOrder = () => {
         (item.product?.name || "").toLowerCase().includes(query)
       );
     });
-  }, [orders, orderSearchTerm, statusFilter]);
+    return filterOrdersByDateRange(searched, fromDate, toDate);
+  }, [orders, orderSearchTerm, statusFilter, fromDate, toDate]);
 
   const hasActiveFilters =
-    orderSearchTerm.trim() !== "" || statusFilter !== "all";
+    orderSearchTerm.trim() !== "" ||
+    statusFilter !== "all" ||
+    fromDate !== "" ||
+    toDate !== "";
 
   const clearFilters = () => {
     setOrderSearchTerm("");
     setStatusFilter("all");
+    setFromDate("");
+    setToDate("");
   };
 
   // Change an order's status inline from the orders table. Cancelling
@@ -458,6 +469,30 @@ const ManageOrder = () => {
                 <MenuItem value="canceled">Canceled</MenuItem>
               </Select>
             </FormControl>
+            <TextField
+              label="From"
+              type="date"
+              size="small"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              aria-label="Orders from date"
+              slotProps={{
+                inputLabel: { shrink: true },
+                htmlInput: { max: toDate || undefined },
+              }}
+            />
+            <TextField
+              label="To"
+              type="date"
+              size="small"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              aria-label="Orders to date"
+              slotProps={{
+                inputLabel: { shrink: true },
+                htmlInput: { min: fromDate || undefined },
+              }}
+            />
             {hasActiveFilters && (
               <Button variant="text" size="small" onClick={clearFilters}>
                 Clear filters
