@@ -23,6 +23,7 @@ import ProductImportDialog from "@/components/ProductImportDialog";
 import { isLowStock } from "@/utils/lowStock";
 import { duplicateFormValues } from "@/utils/duplicateProduct";
 import { downloadProductsCsv } from "@/utils/productCsv";
+import { nextSort, sortProducts } from "@/utils/productSort";
 import { Download, Plus, Search, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -46,6 +47,8 @@ const ManageProduct = () => {
   const [duplicateOf, setDuplicateOf] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  // Column sorting for the products table; key null = default order.
+  const [sort, setSort] = useState({ key: null, direction: "asc" });
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const {
     register,
@@ -167,6 +170,15 @@ const ManageProduct = () => {
       return true;
     });
   }, [products, searchTerm, categoryFilter, lowStockOnly]);
+
+  // Sorting applies after filtering, so the table and the CSV export
+  // (which downloads this same list) both follow the chosen order.
+  const sortedProducts = useMemo(
+    () => sortProducts(filteredProducts, sort.key, sort.direction),
+    [filteredProducts, sort]
+  );
+
+  const handleSort = (key) => setSort((current) => nextSort(current, key));
 
   const hasActiveFilters =
     searchTerm.trim() !== "" || categoryFilter !== "all" || lowStockOnly;
@@ -320,7 +332,7 @@ const ManageProduct = () => {
             </Button>
             <Button
               variant="outlined"
-              onClick={() => downloadProductsCsv(filteredProducts)}
+              onClick={() => downloadProductsCsv(sortedProducts)}
               startIcon={<Download className="h-4 w-4" />}
             >
               Export CSV
@@ -566,7 +578,10 @@ const ManageProduct = () => {
               )}
             </Paper>
             <ProductTable
-              products={filteredProducts}
+              products={sortedProducts}
+              sortKey={sort.key}
+              sortDirection={sort.direction}
+              onSort={handleSort}
               totalCount={products?.length ?? 0}
               hasActiveFilters={hasActiveFilters}
               onClearFilters={clearFilters}

@@ -19,7 +19,10 @@ manage shops and users.
 - Shop creation and management, with subscription plans (free plan: up to
   3 products)
 - Product management — add, edit, delete, stock tracking with low-stock
-  warnings, plus search, category and low-stock filters. Each product
+  warnings, plus search, category and low-stock filters. The Name,
+  Price and Stock column headers sort the table (click cycles
+  ascending, descending, then back to the default order; price sorts
+  by the discount price when one is set). Each product
   has its own low-stock threshold (default 5) — a fast mover can warn
   at 20 while a slow one warns at 2 — and the table badge, dashboard
   banner, filter and reports all use that product's own number. A product can
@@ -29,7 +32,8 @@ manage shops and users.
   button downloads a template and imports a filled-in file, validating
   each row (bad rows are listed with their line number, good rows are
   still imported) and respecting the plan's product limit; the Export
-  CSV button downloads the currently shown (filtered) products in the
+  CSV button downloads the currently shown products (filtered and in
+  the table's sort order) in the
   same columns, so the file can be edited and imported back. The
   Duplicate button on a product row opens the add form prefilled from
   that product (name suffixed "(Copy)", barcode left blank since each

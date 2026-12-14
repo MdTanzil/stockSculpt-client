@@ -13,6 +13,7 @@ import TableContainer from "@mui/material/TableContainer";
 import TableFooter from "@mui/material/TableFooter";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import TableSortLabel from "@mui/material/TableSortLabel";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import {
@@ -67,6 +68,9 @@ const getStockBarColor = (product) => {
 
 const ProductTable = ({
   products,
+  sortKey,
+  sortDirection,
+  onSort,
   onEdit,
   onDelete,
   onDuplicate,
@@ -117,24 +121,39 @@ const ProductTable = ({
     0
   );
 
+  // Sortable column header: click cycles ascending -> descending ->
+  // default order (handled by the parent's onSort).
+  const sortableHeader = (key, label, align) => (
+    <TableCell
+      sx={headerCellSx}
+      align={align}
+      sortDirection={sortKey === key ? sortDirection : false}
+    >
+      <TableSortLabel
+        active={sortKey === key}
+        direction={sortKey === key ? sortDirection : "asc"}
+        onClick={() => onSort?.(key)}
+        sx={{ font: "inherit", letterSpacing: "inherit" }}
+      >
+        {label}
+      </TableSortLabel>
+    </TableCell>
+  );
+
   return (
     <TableContainer component={Paper} variant="outlined">
       <Table size="small">
         <TableHead>
           <TableRow>
             <TableCell sx={headerCellSx}>Image</TableCell>
-            <TableCell sx={headerCellSx}>Name</TableCell>
+            {sortableHeader("name", "Name")}
             <TableCell sx={headerCellSx}>Description</TableCell>
             <TableCell sx={headerCellSx}>Category</TableCell>
-            <TableCell sx={headerCellSx} align="right">
-              Price
-            </TableCell>
+            {sortableHeader("price", "Price", "right")}
             <TableCell sx={headerCellSx} align="right">
               Rating
             </TableCell>
-            <TableCell sx={headerCellSx} align="right">
-              Stock
-            </TableCell>
+            {sortableHeader("stock", "Stock", "right")}
             <TableCell sx={headerCellSx} align="right">
               Action
             </TableCell>
