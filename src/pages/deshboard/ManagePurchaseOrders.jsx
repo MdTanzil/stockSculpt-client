@@ -32,6 +32,7 @@ import generatePurchaseOrderPDF, {
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
 import { filterPurchaseOrders } from "@/utils/purchaseOrderFilter";
+import { downloadPurchaseOrdersCsv } from "@/utils/purchaseOrderCsv";
 import {
   ClipboardList,
   Download,
@@ -635,6 +636,18 @@ const ManagePurchaseOrders = () => {
             {hasActiveFilters && (
               <Button variant="text" size="small" onClick={clearFilters}>
                 Clear filters
+              </Button>
+            )}
+            {canEdit && (
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => downloadPurchaseOrdersCsv(filteredOrders)}
+                disabled={filteredOrders.length === 0}
+                startIcon={<Download className="h-4 w-4" />}
+                sx={{ ml: "auto" }}
+              >
+                Export CSV
               </Button>
             )}
           </Paper>

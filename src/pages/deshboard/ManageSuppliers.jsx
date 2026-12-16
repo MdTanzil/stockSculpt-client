@@ -21,7 +21,8 @@ import Typography from "@mui/material/Typography";
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
 import { filterSuppliers } from "@/utils/supplierFilter";
-import { Pencil, Plus, Search, SearchX, Trash, Truck } from "lucide-react";
+import { downloadSuppliersCsv } from "@/utils/supplierCsv";
+import { Download, Pencil, Plus, Search, SearchX, Trash, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
@@ -299,6 +300,18 @@ const ManageSuppliers = () => {
             {hasActiveFilters && (
               <Button variant="text" size="small" onClick={clearFilters}>
                 Clear filters
+              </Button>
+            )}
+            {canEdit && (
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => downloadSuppliersCsv(filteredSuppliers)}
+                disabled={filteredSuppliers.length === 0}
+                startIcon={<Download className="h-4 w-4" />}
+                sx={{ ml: "auto" }}
+              >
+                Export CSV
               </Button>
             )}
           </Paper>
