@@ -158,7 +158,7 @@ const ManageStaff = () => {
         align="center"
         sx={{ mt: 1 }}
       >
-        Staff members need a stockSculpt account first — ask them to sign up,
+        Staff members need a StockSculpt account first — ask them to sign up,
         then add them here by email. No invitation email is sent yet; once
         added, your shop appears in their dashboard when they sign in.
       </Typography>

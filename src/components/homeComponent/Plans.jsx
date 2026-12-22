@@ -30,7 +30,7 @@ const FALLBACK_PLANS = [
     name: "Free",
     price: 0,
     limit: "Up to 3 products",
-    text: "Try stockSculpt with your first products, no card needed.",
+    text: " Try StockSculpt with your first products, no card needed.",
     features: FALLBACK_FEATURES_FREE,
     buttonText: "Start free",
     to: "/register",
