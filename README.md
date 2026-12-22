@@ -87,8 +87,10 @@ manage shops and users.
   scanner, or the camera — the camera keeps running so items can be
   scanned one after another) to add the product straight to the cart;
   cart quantities can be typed in as well as stepped. Choose cash or
-  card (recorded only, no payment is processed), complete the sale to
-  decrement stock and create a completed order, then print a
+  card (recorded only, no payment is processed); for cash, type the
+  amount received and the change due (or any shortfall) shows live,
+  then on the success screen and the printed receipt. Complete the
+  sale to decrement stock and create a completed order, then print a
   supershop-style thermal receipt (narrow, 80mm — the success screen
   shows a preview and a Print receipt button that prints only the
   receipt) or download the full receipt as a PDF. POS orders are marked

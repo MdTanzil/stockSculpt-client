@@ -6,6 +6,7 @@
 // Inline styles only, so the receipt looks the same on screen, in
 // print, and in dark mode.
 import formatDate from "@/utils/formatDate";
+import { cashChange } from "@/utils/cashChange";
 import { effectivePrice, orderSavings } from "@/utils/productPrice";
 
 const formatMoney = (value) => `$${(Number(value) || 0).toFixed(2)}`;
@@ -19,13 +20,19 @@ const capitalize = (value) => {
 
 const divider = { borderTop: "1px dashed #000", margin: "8px 0" };
 
-const Receipt = ({ order, shop }) => {
+const Receipt = ({ order, shop, cashReceived }) => {
   const items = order?.products || [];
   const preparedBy = order?.createdBy?.name;
   // What the customer saved on discounted items (0 when nothing was
   // on sale). Computed from the products' current prices, like the
   // line amounts.
   const savings = orderSavings(items);
+  // Cash handed over at the till (POS only, when it was entered) and
+  // the change due back.
+  const changeInfo =
+    cashReceived === null || cashReceived === undefined
+      ? null
+      : cashChange(order?.totalPrice, cashReceived);
 
   return (
     <div
@@ -99,6 +106,32 @@ const Receipt = ({ order, shop }) => {
       )}
       {order?.paymentMethod && (
         <div>Payment: {capitalize(order.paymentMethod)}</div>
+      )}
+      {changeInfo && (
+        <>
+          <div
+            style={{ display: "flex", justifyContent: "space-between" }}
+          >
+            <span>Cash received</span>
+            <span>{formatMoney(cashReceived)}</span>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontWeight: 700,
+            }}
+          >
+            <span>{changeInfo.shortfall > 0 ? "Short by" : "Change"}</span>
+            <span>
+              {formatMoney(
+                changeInfo.shortfall > 0
+                  ? changeInfo.shortfall
+                  : changeInfo.change
+              )}
+            </span>
+          </div>
+        </>
       )}
       <div style={divider} />
       <div style={{ fontSize: 11 }}>

@@ -5,6 +5,7 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
@@ -15,6 +16,7 @@ import Receipt from "@/components/Receipt";
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
 import formatDate from "@/utils/formatDate";
+import { cashChange, parseCashReceived } from "@/utils/cashChange";
 import generateInvoicePDF from "@/utils/generateInvoicePDF";
 import {
   effectivePrice,
@@ -59,6 +61,10 @@ const POS = () => {
   // product's current stock; the server re-checks stock at sale time.
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
+  // Cash handed over by the customer (typed amount, cash sales only)
+  // and the amount captured for the completed sale's success view.
+  const [cashReceived, setCashReceived] = useState("");
+  const [saleCash, setSaleCash] = useState(null);
   // Customer details — optional, recorded on the sale.
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -296,6 +302,13 @@ const POS = () => {
     0
   );
 
+  // Live change/shortfall for the cash field (null until a usable
+  // amount is typed). Display only — it never blocks the sale.
+  const parsedCash =
+    paymentMethod === "cash" ? parseCashReceived(cashReceived) : null;
+  const changeInfo =
+    parsedCash === null ? null : cashChange(total, parsedCash);
+
   const handleCompleteSale = async () => {
     if (cart.length === 0) return;
     setIsCompleting(true);
@@ -310,9 +323,11 @@ const POS = () => {
         customerPhone: customerPhone.trim(),
       });
       setSale(res.data);
+      setSaleCash(parsedCash);
       setCart([]);
       setCustomerName("");
       setCustomerPhone("");
+      setCashReceived("");
       toast.success("Sale completed.");
       refetch();
       orderRefetch();
@@ -323,7 +338,13 @@ const POS = () => {
     }
   };
 
-  const handleNewSale = () => setSale(null);
+  const handleNewSale = () => {
+    setSale(null);
+    setSaleCash(null);
+  };
+
+  const saleChangeInfo =
+    sale && saleCash !== null ? cashChange(sale.totalPrice, saleCash) : null;
 
   if (sale) {
     return (
@@ -412,6 +433,59 @@ const POS = () => {
                   </Typography>
                 </Box>
               )}
+              {saleCash !== null && (
+                <>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      pt: 0.5,
+                    }}
+                  >
+                    <Typography variant="body2" color="text.secondary">
+                      Cash received
+                    </Typography>
+                    <Typography variant="body2" className="tabular-nums">
+                      {formatPrice(saleCash)}
+                    </Typography>
+                  </Box>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      pt: 0.5,
+                    }}
+                  >
+                    <Typography
+                      variant="body2"
+                      fontWeight={600}
+                      color={
+                        saleChangeInfo.shortfall > 0
+                          ? "error.main"
+                          : "success.main"
+                      }
+                    >
+                      {saleChangeInfo.shortfall > 0 ? "Short by" : "Change"}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      fontWeight={700}
+                      className="tabular-nums"
+                      color={
+                        saleChangeInfo.shortfall > 0
+                          ? "error.main"
+                          : "success.main"
+                      }
+                    >
+                      {formatPrice(
+                        saleChangeInfo.shortfall > 0
+                          ? saleChangeInfo.shortfall
+                          : saleChangeInfo.change
+                      )}
+                    </Typography>
+                  </Box>
+                </>
+              )}
             </Box>
             <Typography
               variant="body2"
@@ -421,7 +495,7 @@ const POS = () => {
               Receipt preview — prints like a shop receipt (80mm)
             </Typography>
             <Box sx={{ mt: 1, display: "flex", justifyContent: "center" }}>
-              <Receipt order={sale} shop={shop} />
+              <Receipt order={sale} shop={shop} cashReceived={saleCash} />
             </Box>
             <Box
               sx={{
@@ -805,6 +879,68 @@ const POS = () => {
                     Card
                   </ToggleButton>
                 </ToggleButtonGroup>
+                {paymentMethod === "cash" && (
+                  <>
+                    <TextField
+                      label="Cash received"
+                      type="number"
+                      fullWidth
+                      size="small"
+                      value={cashReceived}
+                      onChange={(e) => setCashReceived(e.target.value)}
+                      sx={{ mt: 2 }}
+                      slotProps={{
+                        input: {
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              $
+                            </InputAdornment>
+                          ),
+                        },
+                        htmlInput: { min: 0, step: "0.01", inputMode: "decimal" },
+                      }}
+                    />
+                    {changeInfo && (
+                      <Box
+                        sx={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          mt: 1.5,
+                        }}
+                      >
+                        <Typography
+                          variant="subtitle2"
+                          fontWeight={600}
+                          color={
+                            changeInfo.shortfall > 0
+                              ? "error.main"
+                              : "success.main"
+                          }
+                        >
+                          {changeInfo.shortfall > 0
+                            ? "Short by"
+                            : "Change due"}
+                        </Typography>
+                        <Typography
+                          variant="subtitle2"
+                          fontWeight={700}
+                          className="tabular-nums"
+                          color={
+                            changeInfo.shortfall > 0
+                              ? "error.main"
+                              : "success.main"
+                          }
+                        >
+                          {formatPrice(
+                            changeInfo.shortfall > 0
+                              ? changeInfo.shortfall
+                              : changeInfo.change
+                          )}
+                        </Typography>
+                      </Box>
+                    )}
+                  </>
+                )}
                 <Typography
                   variant="caption"
                   color="text.secondary"
