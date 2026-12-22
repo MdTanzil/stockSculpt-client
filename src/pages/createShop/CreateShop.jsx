@@ -106,7 +106,7 @@ const CreateShop = () => {
               type="file"
               label="Shop Logo"
               fullWidth
-              InputLabelProps={{ shrink: true }}
+              slotProps={{ inputLabel: { shrink: true } }}
               inputRef={photoRef}
               {...photoProps}
               error={!!errors.photo}

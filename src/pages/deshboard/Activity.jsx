@@ -250,7 +250,7 @@ const Activity = () => {
             setFrom(event.target.value);
             setPage(1);
           }}
-          InputLabelProps={{ shrink: true }}
+          slotProps={{ inputLabel: { shrink: true } }}
         />
         <TextField
           label="To"
@@ -261,7 +261,7 @@ const Activity = () => {
             setTo(event.target.value);
             setPage(1);
           }}
-          InputLabelProps={{ shrink: true }}
+          slotProps={{ inputLabel: { shrink: true } }}
         />
         {hasFilters && (
           <Button variant="text" onClick={resetFilters}>

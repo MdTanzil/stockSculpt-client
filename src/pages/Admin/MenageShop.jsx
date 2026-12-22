@@ -320,7 +320,7 @@ const MenageShop = () => {
                   label="End date"
                   value={dialogEndDate}
                   onChange={(event) => setDialogEndDate(event.target.value)}
-                  InputLabelProps={{ shrink: true }}
+                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               )}
               <Typography variant="body2" color="text.secondary">

@@ -141,7 +141,7 @@ const Register = () => {
               type="date"
               label="Date of Birth"
               fullWidth
-              InputLabelProps={{ shrink: true }}
+              slotProps={{ inputLabel: { shrink: true } }}
               inputRef={dobRef}
               {...dobProps}
               error={!!errors.dateOfBirth}
@@ -153,7 +153,20 @@ const Register = () => {
               type="file"
               label="Picture"
               fullWidth
-              InputLabelProps={{ shrink: true }}
+              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{
+                "& input[type='file']::file-selector-button": {
+                  marginRight: 12,
+                  padding: "6px 14px",
+                  border: "none",
+                  borderRadius: 8,
+                  backgroundColor: "rgba(37, 99, 235, 0.10)",
+                  color: "#2563eb",
+                  fontFamily: "inherit",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                },
+              }}
               inputRef={photoRef}
               {...photoProps}
               error={!!errors.photo}
