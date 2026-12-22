@@ -1,13 +1,4 @@
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  Container,
-  Skeleton,
-  Typography,
-} from "@mui/material";
+import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import PlanFeatures from "../PlanFeatures";
@@ -104,103 +95,92 @@ const Plans = () => {
       : FALLBACK_PLANS;
 
   return (
-    <Box component="section" sx={{ py: 10 }}>
-      <Container maxWidth="lg">
-        <Box sx={{ mx: "auto", maxWidth: "48rem", textAlign: "center" }}>
-          <Typography
-            variant="h4"
-            component="h2"
-            fontWeight={600}
-            color="primary"
-            sx={{ fontSize: { lg: "2.25rem" } }}
-          >
+    <section className="relative py-20 lg:py-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">
+            Pricing
+          </p>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             Simple plans that grow with your shop
-          </Typography>
-          <Typography
-            color="text.secondary"
-            sx={{ mt: 2, fontSize: { lg: "1.125rem" } }}
-          >
+          </h2>
+          <p className="mt-4 text-lg text-muted-foreground">
             Start free with the core features. Upgrade for more products
-            and the paid features.
-          </Typography>
-        </Box>
+            and the paid features — cancel any time.
+          </p>
+        </div>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {isPending
             ? [0, 1, 2, 3].map((key) => (
-                <Skeleton key={key} variant="rounded" height={300} />
-              ))
-            : plans.map((plan) => (
-            <Card
-              key={plan.name}
-              variant="outlined"
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                textAlign: "center",
-                position: "relative",
-                ...(plan.popular && {
-                  borderColor: "primary.main",
-                  borderWidth: 2,
-                  boxShadow: 3,
-                }),
-              }}
-            >
-              {plan.popular && (
-                <Chip
-                  label="Most popular"
-                  color="primary"
-                  size="small"
-                  sx={{
-                    position: "absolute",
-                    top: 0,
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    fontWeight: 600,
-                  }}
+                <div
+                  key={key}
+                  className="h-[420px] animate-pulse rounded-2xl border border-border bg-muted/60"
                 />
-              )}
-              <CardContent
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  p: 3,
-                  height: "100%",
-                }}
-              >
-                <Typography variant="h5" component="h3" fontWeight={600}>
-                  {plan.name}
-                </Typography>
-                <Typography color="text.secondary" sx={{ mt: 1, fontWeight: 300 }}>
-                  {plan.text}
-                </Typography>
-                <Box
-                  sx={{
-                    my: 4,
-                    display: "flex",
-                    alignItems: "baseline",
-                    justifyContent: "center",
-                  }}
+              ))
+            : plans.map((plan, i) => (
+                <motion.article
+                  key={plan.name}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ duration: 0.45, delay: i * 0.08 }}
+                  className={`relative flex flex-col rounded-2xl border bg-card p-7 ${
+                    plan.popular
+                      ? "border-blue-600 shadow-2xl shadow-blue-600/15 ring-1 ring-blue-600 lg:-my-3 lg:py-10 dark:border-blue-500 dark:ring-blue-500"
+                      : "border-border shadow-sm"
+                  }`}
                 >
-                  <Typography variant="h3" component="span" fontWeight="800">
-                    ${Number.isInteger(plan.price) ? plan.price : plan.price.toFixed(2)}
-                  </Typography>
-                </Box>
-                <PlanFeatures features={plan.features || [plan.limit]} />
-                <Button
-                  component={Link}
-                  to={plan.to}
-                  variant="contained"
-                  sx={{ mt: "auto" }}
-                >
-                  {plan.buttonText}
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+                  {plan.popular && (
+                    <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-blue-600 to-sky-500 px-3.5 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-lg shadow-blue-600/30">
+                      Most popular
+                    </span>
+                  )}
+                  <h3 className="text-lg font-bold tracking-tight text-foreground">
+                    {plan.name}
+                  </h3>
+                  <p className="mt-1.5 min-h-[44px] text-sm leading-relaxed text-muted-foreground">
+                    {plan.text}
+                  </p>
+                  <div className="mt-5 flex items-baseline gap-1.5">
+                    <span className="text-5xl font-extrabold tracking-tight text-foreground">
+                      $
+                      {Number.isInteger(plan.price)
+                        ? plan.price
+                        : plan.price.toFixed(2)}
+                    </span>
+                    <span className="text-sm font-medium text-muted-foreground">
+                      /month
+                    </span>
+                  </div>
+                  <div className="mt-6 flex-1 text-[15px] text-foreground">
+                    <PlanFeatures features={plan.features || [plan.limit]} />
+                  </div>
+                  <Link
+                    to={plan.to}
+                    className={`mt-7 inline-flex h-11 items-center justify-center rounded-xl text-[15px] font-semibold transition ${
+                      plan.popular
+                        ? "bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-lg shadow-blue-600/25 hover:shadow-blue-600/40"
+                        : "border border-border bg-background text-foreground hover:border-blue-600/50 hover:text-blue-700 dark:hover:text-blue-300"
+                    }`}
+                  >
+                    {plan.buttonText}
+                  </Link>
+                </motion.article>
+              ))}
         </div>
-      </Container>
-    </Box>
+
+        <p className="mt-10 text-center text-sm text-muted-foreground">
+          Yearly billing saves two months on every paid plan.{" "}
+          <Link
+            to="/subscription"
+            className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            Compare plans in detail
+          </Link>
+        </p>
+      </div>
+    </section>
   );
 };
 

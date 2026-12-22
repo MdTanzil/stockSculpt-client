@@ -5,7 +5,7 @@ import formatDate from "./formatDate";
 // Generic one-table report PDF, styled like the invoice PDF
 // (generateInvoicePDF.js): navy header band, striped table, footer with
 // page numbers on every page. Used by the Reports page exports.
-const BRAND = [44, 62, 80]; // #2c3e50
+const BRAND = [11, 31, 53]; // #0b1f35 deep navy
 const BODY_TEXT = [51, 65, 85];
 const MUTED_TEXT = [100, 116, 139];
 const LIGHT_ROW = [248, 250, 252];

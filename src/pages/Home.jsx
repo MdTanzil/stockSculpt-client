@@ -8,7 +8,7 @@ import { CTA } from "@/components/ui/call-to-action";
 
 const Home = () => {
   return (
-    <div>
+    <div className="bg-background font-sans text-foreground">
       <Hero />
       <ServicesSection />
       <Feature />

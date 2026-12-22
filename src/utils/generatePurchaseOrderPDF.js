@@ -2,7 +2,7 @@ import jsPDF from "jspdf";
 import "jspdf-autotable";
 import formatDate from "./formatDate";
 
-const BRAND = [44, 62, 80]; // #2c3e50
+const BRAND = [11, 31, 53]; // #0b1f35 deep navy
 const BODY_TEXT = [51, 65, 85];
 const MUTED_TEXT = [100, 116, 139];
 const LIGHT_ROW = [248, 250, 252];

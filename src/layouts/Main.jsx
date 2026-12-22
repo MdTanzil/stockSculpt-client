@@ -11,7 +11,7 @@ const Main = () => {
       <Box sx={{ flex: 1 }}>
         <Outlet />
       </Box>
-      <Footer />
+      <Footer variant="rich" />
     </Box>
   );
 };

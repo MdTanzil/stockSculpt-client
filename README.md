@@ -175,11 +175,14 @@ React 18 · Vite 5 · React Router 6 · Material UI (MUI 9) + Tailwind CSS
 (layout utilities) · Firebase Auth · Axios · TanStack Query · Stripe ·
 jsPDF · Framer Motion
 
-The design system is MUI: theme in `src/theme.js` (primary `#2c3e50`,
-Poppins font, light mode), applied via `ThemeProvider` + `CssBaseline` in
-`src/main.jsx`. The old shadcn/ui primitives under `src/components/ui/` are
-no longer imported (dead files left in place — the snapshot push cannot
-delete files) and daisyUI was removed.
+Design system (Dec 2026 professional redesign, 21st.dev/shadcn style):
+Inter type, blue primary `#2563eb` on slate neutrals, deep navy `#0b1f35`
+brand surfaces, light + dark mode. Landing page components are Tailwind
+with shadcn-style tokens in `src/index.css`; the dashboard is MUI with the
+matching theme in `src/theme.js`, applied via `ThemeProvider` +
+`CssBaseline`. Brand mark lives in `src/components/Brand.jsx`. Some old
+shadcn/ui primitives under `src/components/ui/` are no longer imported
+(dead files left in place — the snapshot push cannot delete files).
 
 ## Getting started
 

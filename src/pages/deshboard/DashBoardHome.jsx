@@ -87,6 +87,7 @@ const DashboardHome = () => {
       title: "Total Products",
       value: totalProducts,
       icon: Package,
+      accent: { bg: "rgba(37, 99, 235, 0.10)", fg: "#2563eb" },
       link: "/dashboard/products",
       linkText: "Manage products",
     },
@@ -94,6 +95,7 @@ const DashboardHome = () => {
       title: "Total Orders",
       value: totalOrders,
       icon: ShoppingCart,
+      accent: { bg: "rgba(124, 58, 237, 0.10)", fg: "#7c3aed" },
       link: "/dashboard/orders",
       linkText: "Manage orders",
     },
@@ -101,6 +103,7 @@ const DashboardHome = () => {
       title: "Revenue (Completed)",
       value: `$${revenue.toFixed(2)}`,
       icon: DollarSign,
+      accent: { bg: "rgba(5, 150, 105, 0.10)", fg: "#059669" },
       link: "/dashboard/checkout",
       linkText: "View invoices",
     },
@@ -108,6 +111,7 @@ const DashboardHome = () => {
       title: "Low Stock Items",
       value: lowStockProducts.length,
       icon: AlertTriangle,
+      accent: { bg: "rgba(217, 119, 6, 0.12)", fg: "#d97706" },
       link: "/dashboard/products",
       linkText: "Restock products",
     },
@@ -126,7 +130,7 @@ const DashboardHome = () => {
   return (
     <div className="container mx-auto space-y-6 p-4">
       <div>
-        <Typography variant="h4" fontWeight={700} color="primary.main">
+        <Typography variant="h4" fontWeight={800} color="text.primary">
           Welcome{shop?.name ? `, ${shop.name}` : ""}!
         </Typography>
         <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -196,8 +200,18 @@ const DashboardHome = () => {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <Card key={stat.title}>
-            <CardContent>
+          <Card
+            key={stat.title}
+            sx={{
+              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              "&:hover": {
+                transform: "translateY(-2px)",
+                boxShadow:
+                  "0 12px 28px -12px rgba(15, 23, 42, 0.18)",
+              },
+            }}
+          >
+            <CardContent sx={{ p: 2.5 }}>
               <Box
                 sx={{
                   display: "flex",
@@ -205,23 +219,48 @@ const DashboardHome = () => {
                   justifyContent: "space-between",
                 }}
               >
-                <Typography variant="body2" fontWeight={500}>
+                <Typography
+                  variant="body2"
+                  fontWeight={600}
+                  color="text.secondary"
+                  sx={{
+                    textTransform: "uppercase",
+                    letterSpacing: "0.04em",
+                    fontSize: "0.72rem",
+                  }}
+                >
                   {stat.title}
                 </Typography>
-                <Box sx={{ color: "text.secondary", display: "flex" }}>
-                  <stat.icon className="h-5 w-5" />
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: 38,
+                    height: 38,
+                    borderRadius: "11px",
+                    backgroundColor: stat.accent.bg,
+                    color: stat.accent.fg,
+                  }}
+                >
+                  <stat.icon size={19} />
                 </Box>
               </Box>
-              <Typography variant="h5" fontWeight={700} sx={{ mt: 1 }}>
+              <Typography variant="h4" fontWeight={800} sx={{ mt: 1.5 }}>
                 {stat.value}
               </Typography>
               <Link
                 component={RouterLink}
                 to={stat.link}
                 underline="hover"
-                sx={{ fontSize: "0.875rem" }}
+                sx={{
+                  fontSize: "0.875rem",
+                  fontWeight: 600,
+                  display: "inline-block",
+                  mt: 0.75,
+                }}
               >
-                {stat.linkText}
+                {stat.linkText} &rarr;
               </Link>
             </CardContent>
           </Card>
@@ -241,7 +280,7 @@ const DashboardHome = () => {
                   scaleType: "band",
                   data: monthlyRevenue.map((m) => m.label),
                   // Default x-axis height is 25px, leaving a 16px label
-                  // budget (25 - 6 tick - 3 gap) — too small for Poppins at
+                  // budget (25 - 6 tick - 3 gap) — too small for Inter at
                   // 12px, so the chart drops every label. Height 40 gives a
                   // 31px budget. tickLabelInterval forces all 6 labels to
                   // show (no overlap risk with short month names).
@@ -252,6 +291,7 @@ const DashboardHome = () => {
               series={[
                 {
                   data: monthlyRevenue.map((m) => m.revenue),
+                  color: "#2563eb",
                   valueFormatter: (value) => `$${value.toFixed(2)}`,
                 },
               ]}

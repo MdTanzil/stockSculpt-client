@@ -1,5 +1,8 @@
 /* eslint-disable react/prop-types */
+import MuiBox from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
 import Drawer from "@mui/material/Drawer";
+import Typography from "@mui/material/Typography";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemButton from "@mui/material/ListItemButton";
@@ -20,6 +23,7 @@ import {
   ScanBarcode,
   Settings,
   ShoppingCart,
+  Store,
   Truck,
   Users,
 } from "lucide-react";
@@ -27,7 +31,7 @@ import useShop from "@/hooks/useShop";
 import { isPremium } from "@/utils/subscriptionDates";
 import { Link, useLocation } from "react-router-dom";
 
-const DRAWER_WIDTH = 240;
+const DRAWER_WIDTH = 252;
 
 const AppSidebar = ({ mobileOpen, onMobileClose }) => {
   const { pathname } = useLocation();
@@ -130,54 +134,118 @@ const AppSidebar = ({ mobileOpen, onMobileClose }) => {
   );
 
   const navList = (
-    <List
-      subheader={
-        <ListSubheader
+    <MuiBox sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      {/* Shop identity card */}
+      <MuiBox sx={{ px: 2, pt: 2.5, pb: 1.5 }}>
+        <MuiBox
           sx={{
-            backgroundColor: "transparent",
-            color: "text.secondary",
+            display: "flex",
+            alignItems: "center",
+            gap: 1.5,
+            p: 1.5,
+            borderRadius: "14px",
+            border: "1px solid",
+            borderColor: "divider",
+            backgroundColor: "action.hover",
           }}
         >
-          Application
-        </ListSubheader>
-      }
-    >
-      {visibleItems.map((item) => (
-        <ListItem key={item.title} disablePadding sx={{ my: 0.5 }}>
-          <ListItemButton
-            component={Link}
-            to={item.url}
-            selected={pathname === item.url}
-            onClick={onMobileClose}
+          <MuiBox
             sx={{
-              color: "text.primary",
-              gap: 2,
-              "&.Mui-selected": {
-                backgroundColor: "action.selected",
-                color: "primary.main",
-              },
-              "&.Mui-selected:hover": {
-                backgroundColor: "action.selected",
-              },
-              "&:hover": {
-                backgroundColor: "action.hover",
-              },
+              width: 38,
+              height: 38,
+              borderRadius: "10px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#fff",
+              flexShrink: 0,
+              background: "linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%)",
             }}
           >
-            <ListItemIcon sx={{ color: "inherit", minWidth: 36 }}>
-              <item.icon className="h-5 w-5" />
-            </ListItemIcon>
-            <ListItemText
-              primary={item.title}
-              primaryTypographyProps={{ fontSize: "1.125rem" }}
-            />
-            {item.premium && !premium && (
-              <Lock className="h-4 w-4 opacity-60" style={{ flexShrink: 0 }} />
+            <Store size={19} />
+          </MuiBox>
+          <MuiBox sx={{ minWidth: 0 }}>
+            <Typography
+              variant="subtitle2"
+              noWrap
+              sx={{ fontWeight: 700, lineHeight: 1.25 }}
+            >
+              {shop?.name || "My Shop"}
+            </Typography>
+            {shop?.planName && (
+              <Chip
+                label={`${shop.planName} plan`}
+                size="small"
+                color={premium ? "primary" : "default"}
+                variant={premium ? "filled" : "outlined"}
+                sx={{ height: 20, fontSize: "0.68rem", mt: 0.25 }}
+              />
             )}
-          </ListItemButton>
-        </ListItem>
-      ))}
-    </List>
+          </MuiBox>
+        </MuiBox>
+      </MuiBox>
+
+      <List
+        subheader={
+          <ListSubheader
+            sx={{
+              backgroundColor: "transparent",
+              color: "text.secondary",
+              fontSize: "0.72rem",
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              lineHeight: 2.4,
+              px: 2,
+            }}
+          >
+            Application
+          </ListSubheader>
+        }
+        sx={{ px: 1.5, pb: 2 }}
+      >
+        {visibleItems.map((item) => (
+          <ListItem key={item.title} disablePadding sx={{ my: 0.25 }}>
+            <ListItemButton
+              component={Link}
+              to={item.url}
+              selected={pathname === item.url}
+              onClick={onMobileClose}
+              sx={{
+                color: "text.secondary",
+                gap: 1.5,
+                px: 1.5,
+                py: 1,
+                borderRadius: "10px",
+                "&:hover": {
+                  backgroundColor: "action.hover",
+                  color: "text.primary",
+                },
+                "&.Mui-selected": {
+                  backgroundColor: "action.selected",
+                  color: "primary.main",
+                  "& .MuiListItemText-primary": { fontWeight: 600 },
+                },
+                "&.Mui-selected:hover": {
+                  backgroundColor: "action.selected",
+                },
+              }}
+            >
+              <ListItemIcon sx={{ color: "inherit", minWidth: 0 }}>
+                <item.icon size={19} />
+              </ListItemIcon>
+              <ListItemText
+                primary={item.title}
+                primaryTypographyProps={{ fontSize: "0.95rem", fontWeight: 500 }}
+              />
+              {item.premium && !premium && (
+                <Lock size={15} style={{ flexShrink: 0, opacity: 0.55 }} />
+              )}
+            </ListItemButton>
+          </ListItem>
+        ))}
+      </List>
+    </MuiBox>
   );
 
   return (
