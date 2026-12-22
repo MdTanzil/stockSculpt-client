@@ -8,6 +8,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
+import IconButton from "@mui/material/IconButton";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
@@ -21,10 +22,16 @@ import useShop from "@/hooks/useShop";
 import imageUpload from "@/utility/imageUpload";
 import ProductImportDialog from "@/components/ProductImportDialog";
 import { isLowStock } from "@/utils/lowStock";
+import {
+  EXPIRY_SOON_DAYS,
+  expiryDateOnly,
+  expiryStatus,
+  formBatches,
+} from "@/utils/expiry";
 import { duplicateFormValues } from "@/utils/duplicateProduct";
 import { downloadProductsCsv } from "@/utils/productCsv";
 import { nextSort, sortProducts } from "@/utils/productSort";
-import { Download, Plus, Search, Upload } from "lucide-react";
+import { Download, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
@@ -50,6 +57,8 @@ const ManageProduct = () => {
   // Column sorting for the products table; key null = default order.
   const [sort, setSort] = useState({ key: null, direction: "asc" });
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  // "all" | "expiring-soon" (within EXPIRY_SOON_DAYS) | "expired".
+  const [expiryFilter, setExpiryFilter] = useState("all");
   const {
     register,
     handleSubmit,
@@ -112,11 +121,38 @@ const ManageProduct = () => {
   });
   // Optional: a barcode lets the Scan page find this product.
   const { ref: barcodeRef, ...barcodeProps } = register("barcode");
+  // Stock batches for expiry tracking: one row per carton/lot, each
+  // with its own quantity and expiry date. Empty = no batch tracking
+  // (the product behaves exactly as before). When rows exist, stock
+  // is their total. Kept outside react-hook-form as plain state.
+  const [batchRows, setBatchRows] = useState([]);
+  const batchTotal = batchRows.reduce(
+    (sum, row) => sum + (Number(row.quantity) || 0),
+    0
+  );
+  const hasBatches = batchRows.some((row) => Number(row.quantity) > 0);
+
+  const updateBatchRow = (index, field, value) => {
+    const next = batchRows.map((row, i) =>
+      i === index ? { ...row, [field]: value } : row
+    );
+    setBatchRows(next);
+    // Keep the stock field showing the batch total while batches
+    // drive it, so what the user sees is what will be saved.
+    const total = next.reduce(
+      (sum, row) => sum + (Number(row.quantity) || 0),
+      0
+    );
+    if (next.some((row) => Number(row.quantity) > 0)) {
+      setValue("stock", total);
+    }
+  };
 
   const handleCloseDialog = () => {
     setOpen(false);
     setEditProduct(null); // Reset editProduct when dialog is closed
     setDuplicateOf(null);
+    setBatchRows([]);
     reset(); // Reset the form fields
     setImageUrl(""); // Clear uploaded image URL
   };
@@ -167,9 +203,14 @@ const ManageProduct = () => {
       if (categoryFilter !== "all" && product.category !== categoryFilter)
         return false;
       if (lowStockOnly && !isLowStock(product)) return false;
+      if (
+        expiryFilter !== "all" &&
+        expiryStatus(product) !== expiryFilter
+      )
+        return false;
       return true;
     });
-  }, [products, searchTerm, categoryFilter, lowStockOnly]);
+  }, [products, searchTerm, categoryFilter, lowStockOnly, expiryFilter]);
 
   // Sorting applies after filtering, so the table and the CSV export
   // (which downloads this same list) both follow the chosen order.
@@ -181,15 +222,39 @@ const ManageProduct = () => {
   const handleSort = (key) => setSort((current) => nextSort(current, key));
 
   const hasActiveFilters =
-    searchTerm.trim() !== "" || categoryFilter !== "all" || lowStockOnly;
+    searchTerm.trim() !== "" ||
+    categoryFilter !== "all" ||
+    lowStockOnly ||
+    expiryFilter !== "all";
 
   const clearFilters = () => {
     setSearchTerm("");
     setCategoryFilter("all");
     setLowStockOnly(false);
+    setExpiryFilter("all");
   };
 
   const onSubmit = async (data) => {
+    // Validate batch rows before saving: whole quantities, real
+    // dates. A past expiry date is allowed — already-expired stock
+    // is exactly what the expired badge exists to surface.
+    const batches = [];
+    for (const row of batchRows) {
+      const quantity = Number(row.quantity);
+      if (row.quantity === "" || quantity === 0) continue;
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        toast.error("Each batch quantity must be a whole number.");
+        return;
+      }
+      if (row.expiryDate && !expiryDateOnly(row.expiryDate)) {
+        toast.error("Each batch expiry date must be a valid date.");
+        return;
+      }
+      batches.push({
+        quantity,
+        ...(row.expiryDate ? { expiryDate: row.expiryDate } : {}),
+      });
+    }
     setIsLoading(true);
     try {
       const payload = {
@@ -201,7 +266,10 @@ const ManageProduct = () => {
           data.discountPrice === "" || data.discountPrice == null
             ? ""
             : Number(data.discountPrice),
-        stock: Number(data.stock),
+        // With batches, stock is the batch total (the server also
+        // enforces this); without, the typed stock figure rules.
+        stock: batches.length > 0 ? batchTotal : Number(data.stock),
+        batches,
         // An empty threshold goes back to the default (5) — same
         // empty-means-clear rule as the discount price.
         lowStockThreshold:
@@ -234,6 +302,7 @@ const ManageProduct = () => {
         setOpen(false);
         setEditProduct(null);
         setDuplicateOf(null);
+        setBatchRows([]);
       }
     } catch (error) {
       toast.error(
@@ -257,6 +326,7 @@ const ManageProduct = () => {
     setValue("category", product.category);
     setValue("rating", product.rating);
     setValue("barcode", product.barcode || "");
+    setBatchRows(formBatches(product));
     setImageUrl(product.image);
     setOpen(true);
   };
@@ -268,6 +338,9 @@ const ManageProduct = () => {
     Object.entries(values).forEach(([field, value]) =>
       setValue(field, value)
     );
+    // Batches carry over like the rest of the stock details (only
+    // the barcode stays blank — it is unique per shop).
+    setBatchRows(formBatches(product));
     setImageUrl(product.image || "");
     setOpen(true);
   };
@@ -316,7 +389,10 @@ const ManageProduct = () => {
           <Stack direction="row" spacing={1}>
             <Button
               variant="contained"
-              onClick={() => setOpen(true)}
+              onClick={() => {
+                setBatchRows([]);
+                setOpen(true);
+              }}
               disabled={atLimit}
               endIcon={<Plus className="h-4 w-4" />}
             >
@@ -428,8 +504,14 @@ const ManageProduct = () => {
                   fullWidth
                   inputRef={stockRef}
                   {...stockProps}
+                  disabled={hasBatches}
                   error={!!errors.stock}
-                  helperText={errors.stock?.message}
+                  helperText={
+                    errors.stock?.message ||
+                    (hasBatches
+                      ? `Total of the batches below (${batchTotal}). Remove all batches to type stock directly.`
+                      : undefined)
+                  }
                 />
                 <TextField
                   id="lowStockThreshold"
@@ -476,6 +558,82 @@ const ManageProduct = () => {
                   {...barcodeProps}
                   helperText="Scan this code on the Scan page to find the product. Each barcode can be used once per shop."
                 />
+                <div>
+                  <Typography variant="body2" fontWeight={500}>
+                    Stock batches (optional)
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Different cartons can have different expiry dates —
+                    add one row per batch. Sales deduct the earliest
+                    expiry first. Leave empty if this product does not
+                    expire.
+                  </Typography>
+                  <Stack spacing={1.5} sx={{ mt: 1.5 }}>
+                    {batchRows.map((row, index) => (
+                      <Stack
+                        key={index}
+                        direction="row"
+                        spacing={1}
+                        alignItems="flex-start"
+                      >
+                        <TextField
+                          label="Quantity"
+                          type="number"
+                          size="small"
+                          value={row.quantity}
+                          onChange={(e) =>
+                            updateBatchRow(index, "quantity", e.target.value)
+                          }
+                          sx={{ width: 120 }}
+                          aria-label={`Batch ${index + 1} quantity`}
+                        />
+                        <TextField
+                          label="Expiry date"
+                          type="date"
+                          size="small"
+                          value={row.expiryDate}
+                          onChange={(e) =>
+                            updateBatchRow(
+                              index,
+                              "expiryDate",
+                              e.target.value
+                            )
+                          }
+                          slotProps={{ inputLabel: { shrink: true } }}
+                          sx={{ flex: 1 }}
+                          aria-label={`Batch ${index + 1} expiry date`}
+                        />
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() =>
+                            setBatchRows(
+                              batchRows.filter((_, i) => i !== index)
+                            )
+                          }
+                          aria-label={`Remove batch ${index + 1}`}
+                          sx={{ mt: 0.5 }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </IconButton>
+                      </Stack>
+                    ))}
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<Plus className="h-4 w-4" />}
+                      onClick={() =>
+                        setBatchRows([
+                          ...batchRows,
+                          { quantity: "", expiryDate: "" },
+                        ])
+                      }
+                      sx={{ alignSelf: "flex-start" }}
+                    >
+                      Add batch
+                    </Button>
+                  </Stack>
+                </div>
               </Stack>
             </DialogContent>
             <DialogActions>
@@ -571,6 +729,22 @@ const ManageProduct = () => {
                 }
                 label="Low stock only"
               />
+              <FormControl size="small" sx={{ minWidth: 200 }}>
+                <InputLabel id="expiry-filter-label">Expiry</InputLabel>
+                <Select
+                  labelId="expiry-filter-label"
+                  label="Expiry"
+                  value={expiryFilter}
+                  onChange={(e) => setExpiryFilter(e.target.value)}
+                  aria-label="Filter by expiry"
+                >
+                  <MenuItem value="all">All expiry</MenuItem>
+                  <MenuItem value="expiring-soon">
+                    Expiring within {EXPIRY_SOON_DAYS} days
+                  </MenuItem>
+                  <MenuItem value="expired">Expired</MenuItem>
+                </Select>
+              </FormControl>
               {hasActiveFilters && (
                 <Button variant="text" size="small" onClick={clearFilters}>
                   Clear filters

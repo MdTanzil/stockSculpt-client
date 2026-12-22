@@ -117,8 +117,9 @@ const ProductImportDialog = ({ open, onClose, onImported, remaining }) => {
       <DialogContent>
         <Typography variant="body2" color="text.secondary" gutterBottom>
           Download the template, fill in one product per row (name, price
-          and stock are required; discount price, category, barcode and
-          description are optional), then upload the file. Rows with a
+          and stock are required; discount price, category, barcode,
+          expiry date (YYYY-MM-DD) and description are optional), then
+          upload the file. Rows with a
           problem are skipped and listed below — the rest are imported.
           {remaining !== undefined && (
             <>

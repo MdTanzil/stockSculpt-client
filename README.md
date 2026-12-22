@@ -19,10 +19,18 @@ manage shops and users.
 - Shop creation and management, with subscription plans (free plan: up to
   3 products)
 - Product management — add, edit, delete, stock tracking with low-stock
-  warnings, plus search, category and low-stock filters. The Name,
-  Price and Stock column headers sort the table (click cycles
-  ascending, descending, then back to the default order; price sorts
-  by the discount price when one is set). Each product
+  warnings, plus search, category, low-stock and expiry filters. The
+  Name, Price, Stock and Expiry column headers sort the table (click
+  cycles ascending, descending, then back to the default order; price
+  sorts by the discount price when one is set). Perishable stock can
+  be tracked in batches: the product form takes one row per carton
+  (quantity + expiry date), stock becomes the batch total, sales
+  deduct the earliest expiry first (FEFO), and the table badges the
+  nearest batch expiry (expired, or expiring within 30 days) while
+  the dashboard counts batches expiring within 30 days. Batch
+  tracking is optional — products without batches work as before.
+  A purchase-order line can carry an expiry date too; receiving it
+  adds that quantity as a dated batch. Each product
   has its own low-stock threshold (default 5) — a fast mover can warn
   at 20 while a slow one warns at 2 — and the table badge, dashboard
   banner, filter and reports all use that product's own number. A product can

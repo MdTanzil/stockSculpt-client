@@ -21,6 +21,13 @@ import {
   hasDiscount,
 } from "@/utils/productPrice";
 import { isLowStock } from "@/utils/lowStock";
+import {
+  activeBatches,
+  expiryLabel,
+  expiryStatus,
+  nearestExpiry,
+} from "@/utils/expiry";
+import formatDate from "@/utils/formatDate";
 import { Copy, Package, Pencil, SearchX, Star, Trash } from "lucide-react";
 
 const getInitials = (name = "") =>
@@ -64,6 +71,42 @@ const getStockBarColor = (product) => {
   if (isLowStock(product)) return "error";
   if (stock <= 20) return "warning";
   return "success";
+};
+
+// Expiry cell: the nearest batch expiry drives the badge (expired =
+// red, within 30 days = amber, later = plain date). Products with
+// several batches say so, since each carton has its own date.
+// Products without dated batches show a dash.
+const getExpiryCell = (product) => {
+  const nearest = nearestExpiry(product);
+  if (!nearest) {
+    return (
+      <Typography variant="body2" color="text.secondary" component="span">
+        —
+      </Typography>
+    );
+  }
+  const status = expiryStatus(product);
+  const batchCount = activeBatches(product).length;
+  return (
+    <Box>
+      {status === "expired" || status === "expiring-soon" ? (
+        <Chip
+          label={expiryLabel(product)}
+          size="small"
+          color={status === "expired" ? "error" : "warning"}
+        />
+      ) : (
+        <span className="tabular-nums">{formatDate(nearest.dateOnly)}</span>
+      )}
+      <Typography variant="caption" display="block" color="text.secondary">
+        {status === "ok"
+          ? expiryLabel(product)
+          : formatDate(nearest.dateOnly)}
+        {batchCount > 1 ? ` · ${batchCount} batches` : ""}
+      </Typography>
+    </Box>
+  );
 };
 
 const ProductTable = ({
@@ -154,6 +197,7 @@ const ProductTable = ({
               Rating
             </TableCell>
             {sortableHeader("stock", "Stock", "right")}
+            {sortableHeader("expiry", "Expiry")}
             <TableCell sx={headerCellSx} align="right">
               Action
             </TableCell>
@@ -247,6 +291,7 @@ const ProductTable = ({
                   {getStockBadge(product)}
                 </Box>
               </TableCell>
+              <TableCell>{getExpiryCell(product)}</TableCell>
               <TableCell align="right">
                 {!canEdit && !canDelete ? (
                   <Typography variant="body2" color="text.secondary">
@@ -308,7 +353,7 @@ const ProductTable = ({
                     products.length === 1 ? "" : "s"
                   }`}
             </TableCell>
-            <TableCell colSpan={3} align="right" sx={{ fontWeight: 500 }}>
+            <TableCell colSpan={4} align="right" sx={{ fontWeight: 500 }}>
               Total stock value
             </TableCell>
             <TableCell align="right" sx={{ fontWeight: 600 }} className="tabular-nums">

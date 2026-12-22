@@ -1,4 +1,5 @@
 import exportCsv from "@/utils/exportCsv";
+import { nearestExpiry } from "@/utils/expiry";
 
 // Columns for the product import file, in order. Only name, price and
 // stock are required; the rest may be left empty.
@@ -10,6 +11,7 @@ export const PRODUCT_CSV_HEADERS = [
   "lowStockThreshold",
   "category",
   "barcode",
+  "expiryDate",
   "description",
 ];
 
@@ -92,6 +94,7 @@ export const parseCsv = (text) => {
   const CANONICAL_HEADERS = {
     discountprice: "discountPrice",
     lowstockthreshold: "lowStockThreshold",
+    expirydate: "expiryDate",
   };
   const headers = records[0].cells.map((h) => {
     const key = h.trim().toLowerCase();
@@ -123,6 +126,9 @@ export const downloadProductsCsv = (products) => {
       product.lowStockThreshold ?? "",
       product.category ?? "",
       product.barcode ?? "",
+      // The nearest batch expiry; importing the file back turns the
+      // row's whole stock into one batch with this date.
+      nearestExpiry(product)?.dateOnly ?? "",
       product.description ?? "",
     ])
   );
@@ -141,6 +147,7 @@ export const downloadProductCsvTemplate = () => {
       "10",
       "Electronics",
       "WH-001",
+      "",
       "Over-ear Bluetooth headphones",
     ],
     [
@@ -150,6 +157,7 @@ export const downloadProductCsvTemplate = () => {
       "120",
       "",
       "Clothing",
+      "",
       "",
       "Soft cotton tee",
     ],

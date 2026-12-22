@@ -1,4 +1,5 @@
 import { effectivePrice } from "./productPrice";
+import { daysUntilExpiry } from "./expiry";
 
 // Column sorting for the products table. Price sorts by the price a
 // customer actually pays (the discount price when one is set), so a
@@ -6,7 +7,7 @@ import { effectivePrice } from "./productPrice";
 // Clicking a column cycles ascending -> descending -> back to the
 // default order; clicking a different column starts at ascending.
 
-export const SORT_KEYS = ["name", "price", "stock"];
+export const SORT_KEYS = ["name", "price", "stock", "expiry"];
 
 const comparators = {
   name: (a, b) =>
@@ -15,6 +16,10 @@ const comparators = {
     }),
   price: (a, b) => effectivePrice(a) - effectivePrice(b),
   stock: (a, b) => (Number(a?.stock) || 0) - (Number(b?.stock) || 0),
+  // Nearest batch expiry first (already-expired before expiring
+  // soon); products with no dated batch sort last ascending.
+  expiry: (a, b) =>
+    (daysUntilExpiry(a) ?? Infinity) - (daysUntilExpiry(b) ?? Infinity),
 };
 
 export const sortProducts = (products, key, direction) => {

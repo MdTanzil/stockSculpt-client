@@ -18,6 +18,11 @@ import {
 } from "@/utils/subscriptionDates";
 import { isLowStock } from "@/utils/lowStock";
 import {
+  EXPIRY_SOON_DAYS,
+  expiryLabel,
+  expirySummary,
+} from "@/utils/expiry";
+import {
   AlertTriangle,
   Box as BoxIcon,
   DollarSign,
@@ -50,6 +55,11 @@ const DashboardHome = () => {
   const lowStockProducts = products.filter((product) =>
     isLowStock(product)
   );
+  // Expiry risk by batch: each carton is its own expiry risk, so the
+  // counts are batches, with the affected products listed under them.
+  const expiry = expirySummary(products);
+  const hasExpiryRisk =
+    expiry.expiredBatches > 0 || expiry.expiringSoonBatches > 0;
   const recentOrders = [...orders]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 5);
@@ -189,6 +199,44 @@ const DashboardHome = () => {
               {product.name} — {product.stock} left
             </Typography>
           ))}
+        </Alert>
+      )}
+
+      {hasExpiryRisk && (
+        <Alert
+          severity={expiry.expiredBatches > 0 ? "error" : "warning"}
+          action={
+            <Button
+              component={RouterLink}
+              to="/dashboard/products"
+              color="inherit"
+              size="small"
+            >
+              View products
+            </Button>
+          }
+        >
+          <AlertTitle>
+            Expiry warning —{" "}
+            {[
+              expiry.expiredBatches > 0
+                ? `${expiry.expiredBatches} batch${expiry.expiredBatches === 1 ? "" : "es"} expired`
+                : null,
+              expiry.expiringSoonBatches > 0
+                ? `${expiry.expiringSoonBatches} batch${expiry.expiringSoonBatches === 1 ? "" : "es"} expiring within ${EXPIRY_SOON_DAYS} days`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </AlertTitle>
+          {[...expiry.expired, ...expiry.expiringSoon].map(
+            ({ product, dateOnly }) => (
+              <Typography key={product._id} variant="body2">
+                {product.name} — {expiryLabel(product)} (
+                {formatDate(dateOnly)})
+              </Typography>
+            )
+          )}
         </Alert>
       )}
 
