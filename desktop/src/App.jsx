@@ -280,38 +280,67 @@ export default function App() {
             placeholder="Search by name or barcode"
             className="input"
           />
-          <div className="grid">
+          <div className="product-list">
+            <div className="product-list-head">
+              <span className="col-product">Product</span>
+              <span className="col-barcode">Barcode</span>
+              <span className="col-price">Price</span>
+              <span className="col-stock">Stock</span>
+              <span className="col-add" />
+            </div>
             {filtered.map((product) => {
               const inCart =
                 cart.find((line) => line.product._id === product._id)
                   ?.quantity || 0;
+              const low =
+                product.stock <= (product.lowStockThreshold ?? 5);
               return (
                 <button
                   key={product._id}
-                  className="product-card"
+                  className="product-row"
                   disabled={product.stock === 0}
                   onClick={() => addToCart(product)}
                 >
-                  <span className="product-avatar">
-                    {product.name.slice(0, 1).toUpperCase()}
+                  <span className="col-product">
+                    <span className="product-avatar">
+                      {product.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="product-info">
+                      <strong>{product.name}</strong>
+                      {product.category && <small>{product.category}</small>}
+                    </span>
+                    {inCart > 0 && (
+                      <span className="in-cart">In sale: {inCart}</span>
+                    )}
                   </span>
-                  <span className="product-info">
-                    <strong>{product.name}</strong>
-                    <small>
-                      {money(effectivePrice(product))}
-                      {effectivePrice(product) < product.price &&
-                        ` (was ${money(product.price)})`}{" "}
-                      · {product.stock} in stock
-                    </small>
+                  <span className="col-barcode">
+                    {product.barcode || "—"}
                   </span>
-                  {inCart > 0 && (
-                    <span className="in-cart">In sale: {inCart}</span>
-                  )}
+                  <span className="col-price">
+                    <strong>{money(effectivePrice(product))}</strong>
+                    {effectivePrice(product) < product.price && (
+                      <small className="was-price">
+                        {money(product.price)}
+                      </small>
+                    )}
+                  </span>
+                  <span className="col-stock">
+                    <span
+                      className={`stock-chip${product.stock === 0 ? " out" : low ? " low" : ""}`}
+                    >
+                      {product.stock === 0
+                        ? "Out of stock"
+                        : `${product.stock} in stock`}
+                    </span>
+                  </span>
+                  <span className="col-add">
+                    <span className="add-btn">+</span>
+                  </span>
                 </button>
               );
             })}
             {filtered.length === 0 && (
-              <p className="muted">No products match.</p>
+              <p className="muted product-list-empty">No products match.</p>
             )}
           </div>
         </section>
