@@ -311,7 +311,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-tile">▦</span>
+          <span className="brand-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg></span>
           <div>
             <strong>StockSculpt POS</strong>
             <small>
@@ -324,12 +324,14 @@ export default function App() {
             className={view === "pos" ? "active" : ""}
             onClick={() => setView("pos")}
           >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 9h18M3 15h18M12 3v18"/></svg>
             POS
           </button>
           <button
             className={view === "history" ? "active" : ""}
             onClick={() => setView("history")}
           >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
             Order history
           </button>
         </nav>
@@ -793,44 +795,67 @@ function Login({ onSignedIn }) {
 
   return (
     <div className="center-page">
-      <form className="login-card" onSubmit={submit}>
-        <div className="brand brand-center">
-          <span className="brand-tile">▦</span>
-          <div>
-            <strong>StockSculpt POS</strong>
-            <small>Counter app for shop staff</small>
+      <div className="login-shell">
+        <section className="login-hero">
+          <div className="brand">
+            <span className="brand-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg></span>
+            <div>
+              <strong>StockSculpt POS</strong>
+              <small>Counter app for shop staff</small>
+            </div>
           </div>
-        </div>
-        {error && <div className="error-bar">{error}</div>}
-        <input
-          className="input"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          autoFocus
-        />
-        <input
-          className="input"
-          type="password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-        />
-        <button className="btn btn-primary btn-big" disabled={busy}>
-          {busy ? "Signing in..." : "Sign in"}
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          disabled={busy}
-          onClick={(e) => submit(e, true)}
-        >
-          Try the demo shop
-        </button>
-      </form>
+          <h1>
+            Run your counter
+            <br />
+            <span>like a supershop.</span>
+          </h1>
+          <p>
+            Barcode sales, customer loyalty points and thermal receipts —
+            synced live with your StockSculpt shop.
+          </p>
+          <div className="login-points">
+            <span><i>✓</i> Scan, sell and print in seconds</span>
+            <span><i>★</i> Loyalty points earn &amp; redeem at the till</span>
+            <span><i>↺</i> Full order history with reprint &amp; cancel</span>
+          </div>
+        </section>
+        <form className="login-card" onSubmit={submit}>
+          <h2>Welcome back</h2>
+          <p className="login-sub">
+            Sign in with the same email and password as the website.
+          </p>
+          {error && <div className="error-bar">{error}</div>}
+          <input
+            className="input"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email"
+            autoFocus
+          />
+          <input
+            className="input"
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
+          />
+          <button className="btn btn-primary btn-big" disabled={busy}>
+            {busy ? "Signing in..." : "Sign in →"}
+          </button>
+          <div className="login-divider">or</div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-big"
+            disabled={busy}
+            onClick={(e) => submit(e, true)}
+          >
+            Try the demo shop
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
