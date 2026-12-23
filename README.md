@@ -62,7 +62,9 @@ manage shops and users.
   Activity page with area, action and date filters
 - Customers — every customer who has ordered, grouped from the name
   and phone recorded on orders, with their order count, total spent
-  (completed orders) and last order date; "View orders" opens the
+  (completed orders), loyalty points balance ("Redeem ready" badge at
+  100+ points, plus a note when points expire within 30 days) and
+  last order date; "View orders" opens the
   orders page filtered to that customer. Free on every plan, like
   the Activity log
 - Supplier management — supplier records with contact details, with
