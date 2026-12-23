@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  cancelOrder,
+  createCustomer,
   createSale,
+  fetchCustomers,
   fetchLoyalty,
+  fetchOrders,
   fetchProducts,
   loadSession,
   saveSession,
@@ -23,6 +27,27 @@ const effectivePrice = (product) =>
 const REDEEM_BLOCK = 100;
 const REDEEM_VALUE = 75;
 
+// Same phone rules as the server: BD numbers fold to 01XXXXXXXXX, and
+// a valid mobile is 01[3-9] plus 8 digits.
+const normalizePhone = (phone) => {
+  let digits = String(phone || "").replace(/\D/g, "");
+  if (digits.startsWith("880") && digits.length === 13) {
+    digits = `0${digits.slice(3)}`;
+  }
+  return digits.length >= 6 ? digits : "";
+};
+const isValidBdPhone = (phone) => /^01[3-9]\d{8}$/.test(normalizePhone(phone));
+const orderNumber = (order) => `#${String(order._id).slice(-6).toUpperCase()}`;
+const formatDateTime = (value) =>
+  value
+    ? new Date(value).toLocaleString([], {
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "—";
+
 export default function App() {
   const [session, setSession] = useState(() => loadSession());
   const [products, setProducts] = useState([]);
@@ -39,6 +64,16 @@ export default function App() {
   const [saleCash, setSaleCash] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [view, setView] = useState("pos");
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyStatus, setHistoryStatus] = useState("all");
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [customerInfo, setCustomerInfo] = useState(null);
+  const [customerLookupDone, setCustomerLookupDone] = useState(false);
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [notice, setNotice] = useState("");
   const barcodeRef = useRef(null);
 
   const refreshProducts = useCallback(async () => {
@@ -59,21 +94,62 @@ export default function App() {
     refreshProducts();
   }, [refreshProducts]);
 
-  // Loyalty balance lookup as the phone is typed.
+  // As the phone is typed: loyalty balance plus the customer's
+  // details (name, order count, total spent, last order) when this
+  // phone already belongs to a customer. The name fills itself in.
   useEffect(() => {
     setRedeemBlocks(0);
     const phone = customerPhone.trim();
     if (!session?.shop || phone.replace(/\D/g, "").length < 6) {
       setLoyalty(null);
+      setCustomerInfo(null);
+      setCustomerLookupDone(false);
       return undefined;
     }
     const timer = setTimeout(() => {
       fetchLoyalty(session, phone)
         .then(setLoyalty)
         .catch(() => setLoyalty(null));
+      fetchCustomers(session)
+        .then((data) => {
+          const match = (data.customers || []).find(
+            (customer) =>
+              normalizePhone(customer.phone) === normalizePhone(phone)
+          );
+          setCustomerInfo(match || null);
+          setCustomerLookupDone(true);
+          if (match?.name) {
+            setCustomerName((current) => current || match.name);
+          }
+        })
+        .catch(() => {
+          setCustomerInfo(null);
+          setCustomerLookupDone(false);
+        });
     }, 450);
     return () => clearTimeout(timer);
   }, [customerPhone, session]);
+
+  const refreshOrders = useCallback(async () => {
+    if (!session?.shop) return;
+    setOrdersLoading(true);
+    try {
+      const data = await fetchOrders(session);
+      setOrders(
+        [...data].sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        )
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (view === "history") refreshOrders();
+  }, [view, refreshOrders]);
 
   const total = useMemo(
     () =>
@@ -175,6 +251,8 @@ export default function App() {
       setCart([]);
       setCustomerName("");
       setCustomerPhone("");
+      setCustomerInfo(null);
+      setCustomerLookupDone(false);
       setLoyalty(null);
       setRedeemBlocks(0);
       setCashReceived("");
@@ -241,9 +319,26 @@ export default function App() {
             </small>
           </div>
         </div>
+        <nav className="view-tabs">
+          <button
+            className={view === "pos" ? "active" : ""}
+            onClick={() => setView("pos")}
+          >
+            POS
+          </button>
+          <button
+            className={view === "history" ? "active" : ""}
+            onClick={() => setView("history")}
+          >
+            Order history
+          </button>
+        </nav>
         <div className="topbar-actions">
-          <button className="btn btn-ghost" onClick={refreshProducts}>
-            Refresh products
+          <button
+            className="btn btn-ghost"
+            onClick={view === "history" ? refreshOrders : refreshProducts}
+          >
+            {view === "history" ? "Refresh orders" : "Refresh products"}
           </button>
           <button
             className="btn btn-ghost"
@@ -258,7 +353,19 @@ export default function App() {
       </header>
 
       {error && <div className="error-bar">{error}</div>}
+      {notice && <div className="notice-bar">{notice}</div>}
 
+      {view === "history" ? (
+        <OrderHistory
+          orders={orders}
+          loading={ordersLoading}
+          search={historySearch}
+          setSearch={setHistorySearch}
+          status={historyStatus}
+          setStatus={setHistoryStatus}
+          onSelect={setSelectedOrder}
+        />
+      ) : (
       <main className="layout">
         <section className="catalog">
           <form onSubmit={handleBarcode} className="barcode-row">
@@ -347,6 +454,77 @@ export default function App() {
 
         <aside className="cart-panel">
           <h2>Current sale</h2>
+          <div className="customer-section">
+            <div className="row">
+              <strong>Customer</strong>
+              <button
+                className="btn btn-ghost btn-small"
+                onClick={() => setShowNewCustomer(true)}
+              >
+                + New customer
+              </button>
+            </div>
+            <input
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              placeholder="Customer name (optional)"
+              className="input"
+            />
+            <input
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              placeholder="Customer phone — for loyalty points"
+              className="input"
+            />
+            {customerInfo ? (
+              <div className="customer-card">
+                <div className="row">
+                  <strong>{customerInfo.name || "Customer"}</strong>
+                  <span className="points-chip">
+                    {customerInfo.loyaltyPoints ?? loyalty?.balance ?? 0} pts
+                  </span>
+                </div>
+                <p className="muted small">
+                  {customerInfo.phone} · {customerInfo.orderCount} order
+                  {customerInfo.orderCount === 1 ? "" : "s"} ·{" "}
+                  {money(customerInfo.totalSpent)} spent
+                  {customerInfo.lastOrderAt
+                    ? ` · last order ${formatDateTime(customerInfo.lastOrderAt)}`
+                    : " · no orders yet"}
+                </p>
+                {(customerInfo.loyaltyPoints ?? 0) >= REDEEM_BLOCK && (
+                  <p className="green small">
+                    Redeem ready — {REDEEM_BLOCK} pts = {money(REDEEM_VALUE)}{" "}
+                    off
+                  </p>
+                )}
+                {customerInfo.pointsExpiringSoon > 0 && (
+                  <p className="warn">
+                    {customerInfo.pointsExpiringSoon} points expire within
+                    30 days
+                  </p>
+                )}
+              </div>
+            ) : customerLookupDone && isValidBdPhone(customerPhone) ? (
+              <p className="muted small">
+                No customer with this number yet.{" "}
+                <button
+                  className="link-btn"
+                  onClick={() => setShowNewCustomer(true)}
+                >
+                  Create customer
+                </button>{" "}
+                to save their details for loyalty points.
+              </p>
+            ) : customerPhone.trim() &&
+              customerPhone.replace(/\D/g, "").length >= 6 &&
+              !isValidBdPhone(customerPhone) ? (
+              <p className="warn">
+                Enter a valid Bangladeshi mobile number (01XXXXXXXXX).
+              </p>
+            ) : null}
+          </div>
+
           {cart.length === 0 ? (
             <p className="muted">
               Scan a barcode or tap a product to start the sale.
@@ -413,19 +591,6 @@ export default function App() {
                   </>
                 )}
               </div>
-
-              <input
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Customer name (optional)"
-                className="input"
-              />
-              <input
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="Customer phone — for loyalty points"
-                className="input"
-              />
 
               {loyalty && (
                 <div className="loyalty-box">
@@ -523,6 +688,42 @@ export default function App() {
           )}
         </aside>
       </main>
+      )}
+
+      {selectedOrder && (
+        <OrderDetail
+          order={selectedOrder}
+          shop={session.shop}
+          onClose={() => setSelectedOrder(null)}
+          onCancelled={async () => {
+            setSelectedOrder(null);
+            setNotice(`Order ${orderNumber(selectedOrder)} cancelled — stock and points reversed.`);
+            await refreshOrders();
+            refreshProducts();
+          }}
+          session={session}
+          setError={setError}
+        />
+      )}
+
+      {showNewCustomer && (
+        <NewCustomer
+          session={session}
+          initialName={customerName}
+          initialPhone={customerPhone}
+          onClose={() => setShowNewCustomer(false)}
+          onCreated={(customer, existed) => {
+            setShowNewCustomer(false);
+            setCustomerName(customer.name);
+            setCustomerPhone(customer.phone);
+            setNotice(
+              existed
+                ? `${customer.name} (${customer.phone}) is already a customer — details loaded.`
+                : `Customer ${customer.name} (${customer.phone}) created.`
+            );
+          }}
+        />
+      )}
 
       {sale && (
         <div className="modal-backdrop">
@@ -562,6 +763,16 @@ function Login({ onSignedIn }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [view, setView] = useState("pos");
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyStatus, setHistoryStatus] = useState("all");
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [customerInfo, setCustomerInfo] = useState(null);
+  const [customerLookupDone, setCustomerLookupDone] = useState(false);
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const submit = async (event, demo = false) => {
     event?.preventDefault();
@@ -704,6 +915,294 @@ function Receipt({ order, shop, cashReceived }) {
       <div className="receipt-center receipt-thanks">
         Thank you for shopping with us!
       </div>
+    </div>
+  );
+}
+
+function OrderHistory({ orders, loading, search, setSearch, status, setStatus, onSelect }) {
+  const today = new Date().toDateString();
+  const todayOrders = orders.filter(
+    (order) => new Date(order.createdAt).toDateString() === today
+  );
+  const todayTotal = todayOrders
+    .filter((order) => order.orderStatus === "completed")
+    .reduce((sum, order) => sum + (Number(order.totalPrice) || 0), 0);
+  const q = search.trim().toLowerCase();
+  const filtered = orders.filter((order) => {
+    if (status !== "all" && order.orderStatus !== status) return false;
+    if (!q) return true;
+    return (
+      orderNumber(order).toLowerCase().includes(q) ||
+      (order.customerName || "").toLowerCase().includes(q) ||
+      (order.customerPhone || "").replace(/\D/g, "").includes(q.replace(/\D/g, "") || q) ||
+      (order.products || []).some((item) =>
+        (item.product?.name || "").toLowerCase().includes(q)
+      )
+    );
+  });
+
+  return (
+    <main className="history">
+      <div className="history-summary">
+        <div className="summary-card">
+          <small>Today's orders</small>
+          <strong>{todayOrders.length}</strong>
+        </div>
+        <div className="summary-card">
+          <small>Today's completed sales</small>
+          <strong>{money(todayTotal)}</strong>
+        </div>
+        <div className="summary-card">
+          <small>All orders</small>
+          <strong>{orders.length}</strong>
+        </div>
+      </div>
+
+      <div className="history-controls">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by order #, customer name, phone or product"
+          className="input"
+        />
+        <div className="status-tabs">
+          {["all", "completed", "pending", "canceled"].map((value) => (
+            <button
+              key={value}
+              className={status === value ? "active" : ""}
+              onClick={() => setStatus(value)}
+            >
+              {value.charAt(0).toUpperCase() + value.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="product-list">
+        <div className="history-head">
+          <span>Order</span>
+          <span>Customer</span>
+          <span>Items</span>
+          <span>Payment</span>
+          <span className="col-price">Total</span>
+          <span>Status</span>
+        </div>
+        {filtered.map((order) => (
+          <button
+            key={order._id}
+            className="history-row"
+            onClick={() => onSelect(order)}
+          >
+            <span className="product-info">
+              <strong>{orderNumber(order)}</strong>
+              <small>{formatDateTime(order.createdAt)}</small>
+            </span>
+            <span className="product-info">
+              <strong>{order.customerName || "Walk-in"}</strong>
+              {order.customerPhone && <small>{order.customerPhone}</small>}
+            </span>
+            <span className="muted">
+              {(order.products || []).reduce(
+                (sum, item) => sum + (item.quantity || 0),
+                0
+              )}{" "}
+              item
+              {(order.products || []).reduce(
+                (sum, item) => sum + (item.quantity || 0),
+                0
+              ) === 1
+                ? ""
+                : "s"}
+              {order.source === "pos" ? " · POS" : " · Manual"}
+            </span>
+            <span className="muted">
+              {order.paymentMethod
+                ? order.paymentMethod.charAt(0).toUpperCase() +
+                  order.paymentMethod.slice(1)
+                : "—"}
+            </span>
+            <span className="col-price">
+              <strong>{money(order.totalPrice)}</strong>
+              {order.pointsRedeemed > 0 && (
+                <small className="was-price">
+                  {order.pointsRedeemed} pts redeemed
+                </small>
+              )}
+            </span>
+            <span>
+              <span className={`status-chip ${order.orderStatus}`}>
+                {order.orderStatus}
+              </span>
+            </span>
+          </button>
+        ))}
+        {filtered.length === 0 && (
+          <p className="muted product-list-empty">
+            {loading ? "Loading orders..." : "No orders match."}
+          </p>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function OrderDetail({ order, shop, session, onClose, onCancelled, setError }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const cancel = async () => {
+    setBusy(true);
+    try {
+      await cancelOrder(session, order._id);
+      await onCancelled();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop">
+      <div className="modal">
+        <h2>
+          Order {orderNumber(order)}{" "}
+          <span className={`status-chip ${order.orderStatus}`}>
+            {order.orderStatus}
+          </span>
+        </h2>
+        <p className="muted">
+          {formatDateTime(order.createdAt)}
+          {order.createdBy?.name ? ` · by ${order.createdBy.name}` : ""}
+          {order.source === "pos" ? " · POS sale" : " · Manual order"}
+        </p>
+        {(order.customerName || order.customerPhone) && (
+          <p className="muted">
+            Customer: {order.customerName || "—"}
+            {order.customerPhone ? ` · ${order.customerPhone}` : ""}
+          </p>
+        )}
+        <Receipt order={order} shop={shop} cashReceived={null} />
+        {order.pointsEarned > 0 && (
+          <p className="green small">
+            Points earned on this order: +{order.pointsEarned} pts
+          </p>
+        )}
+        {confirming ? (
+          <>
+            <p className="warn">
+              Cancel this order? Stock goes back and loyalty points from
+              this order are reversed.
+            </p>
+            <div className="modal-actions">
+              <button className="btn btn-danger" disabled={busy} onClick={cancel}>
+                {busy ? "Cancelling..." : "Yes, cancel order"}
+              </button>
+              <button
+                className="btn btn-ghost"
+                disabled={busy}
+                onClick={() => setConfirming(false)}
+              >
+                Keep order
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="modal-actions">
+            <button className="btn btn-primary" onClick={() => window.print()}>
+              Print receipt
+            </button>
+            {order.orderStatus !== "canceled" && (
+              <button
+                className="btn btn-ghost btn-danger-text"
+                onClick={() => setConfirming(true)}
+              >
+                Cancel order
+              </button>
+            )}
+            <button className="btn btn-ghost" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NewCustomer({ session, initialName, initialPhone, onClose, onCreated }) {
+  const [name, setName] = useState(initialName || "");
+  const [phone, setPhone] = useState(initialPhone || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const phoneValid = isValidBdPhone(phone);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!name.trim()) {
+      setError("Customer name is required.");
+      return;
+    }
+    if (!phoneValid) {
+      setError(
+        "Enter a valid Bangladeshi mobile number (01XXXXXXXXX, e.g. 01712345678)."
+      );
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const result = await createCustomer(session, {
+        name: name.trim(),
+        phone: phone.trim(),
+      });
+      onCreated(result.customer, result.existed);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop">
+      <form className="modal" onSubmit={submit}>
+        <h2>New customer</h2>
+        <p className="muted">
+          Save the customer's name and mobile number so their loyalty
+          points and order history stay together.
+        </p>
+        {error && <div className="error-bar">{error}</div>}
+        <input
+          className="input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Customer name"
+          autoFocus
+        />
+        <input
+          className="input"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="Mobile number (01XXXXXXXXX)"
+          inputMode="tel"
+        />
+        {phone.trim() && !phoneValid && (
+          <p className="warn">
+            This is not a valid Bangladeshi mobile number yet — it should
+            look like 01712345678.
+          </p>
+        )}
+        {phoneValid && (
+          <p className="green small">Valid number: {normalizePhone(phone)}</p>
+        )}
+        <div className="modal-actions">
+          <button className="btn btn-primary" disabled={busy || !phoneValid}>
+            {busy ? "Saving..." : "Create customer"}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

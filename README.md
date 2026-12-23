@@ -64,7 +64,9 @@ manage shops and users.
   and phone recorded on orders, with their order count, total spent
   (completed orders), loyalty points balance ("Redeem ready" badge at
   100+ points, plus a note when points expire within 30 days) and
-  last order date; "View orders" opens the
+  last order date. Customers registered at the counter (desktop POS,
+  validated BD mobile) appear here too, even before their first
+  order. "View orders" opens the
   orders page filtered to that customer. Free on every plan, like
   the Activity log
 - Supplier management — supplier records with contact details, with

@@ -72,3 +72,23 @@ export const fetchLoyalty = (session, phone) =>
 
 export const createSale = (session, payload) =>
   request("/order/pos", { token: session.token, method: "POST", body: payload });
+
+export const fetchOrders = (session) =>
+  request(`/shop/${session.shop._id}/orders`, { token: session.token });
+
+export const fetchCustomers = (session) =>
+  request(`/shop/${session.shop._id}/customers`, { token: session.token });
+
+export const createCustomer = (session, payload) =>
+  request(`/shop/${session.shop._id}/customer`, {
+    token: session.token,
+    method: "POST",
+    body: payload,
+  });
+
+export const cancelOrder = (session, orderId) =>
+  request(`/order/${orderId}`, {
+    token: session.token,
+    method: "PUT",
+    body: { orderStatus: "canceled" },
+  });

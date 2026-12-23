@@ -12,9 +12,16 @@ so products, stock, orders and loyalty points stay in sync everywhere.
 - Staff sign-in (same email/password as the web app) + demo shop button
 - Barcode scan (USB scanner or type + Enter) or tap products to add
 - Search by name or barcode, quantity steppers / typed quantities
-- Customer loyalty points: phone lookup shows the balance, redeem
-  100 points for 75 off (whole blocks, minimum 100), earn 1 point per
-  full 100 paid, points expire after one year
+- Customer loyalty points: typing a phone number shows the
+  customer's details (name auto-fills, order count, total spent,
+  last order) and points balance; redeem 100 points for 75 off
+  (whole blocks, minimum 100), earn 1 point per full 100 paid,
+  points expire after one year
+- Create a customer from the POS with a validated Bangladeshi mobile
+  number (01XXXXXXXXX; +880 spellings fold to the same customer)
+- Order history tab: today's orders/sales summary, search by order
+  number, customer, phone or product, status filter, order detail
+  with receipt reprint and cancel (stock + points reversed)
 - Cash received + change due calculator, cash/card recording
 - Supershop-style thermal receipt (80mm) with print button; receipt
   shows points redeemed, earned and the new balance
