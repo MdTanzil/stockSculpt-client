@@ -48,4 +48,6 @@ downloadable artifact (`StockSculpt-POS-Windows`, containing the
 NSIS `.exe` and `.msi`), so no local Windows build setup is needed.
 It runs on pushes that touch `desktop/**` and can also be started
 manually from the Actions tab ("Build desktop Windows installer" →
-"Run workflow").
+"Run workflow"). Each build also publishes the installer to the
+GitHub Release **StockSculpt POS Desktop** (tag `desktop-v0.1.0`),
+so staff can download the `.exe` straight from the Releases page.
