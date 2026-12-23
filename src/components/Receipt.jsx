@@ -104,8 +104,26 @@ const Receipt = ({ order, shop, cashReceived }) => {
           <span>{formatMoney(savings)}</span>
         </div>
       )}
+      {order?.pointsRedeemed > 0 && (
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>Points redeemed ({order.pointsRedeemed} pts)</span>
+          <span>-{formatMoney(order.loyaltyDiscount)}</span>
+        </div>
+      )}
       {order?.paymentMethod && (
         <div>Payment: {capitalize(order.paymentMethod)}</div>
+      )}
+      {order?.loyalty && (
+        <>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>Points earned</span>
+            <span>+{order.loyalty.earned}</span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>Points balance</span>
+            <span>{order.loyalty.balance} pts</span>
+          </div>
+        </>
       )}
       {changeInfo && (
         <>

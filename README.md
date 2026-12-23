@@ -104,6 +104,14 @@ manage shops and users.
   receipt) or download the full receipt as a PDF. POS orders are marked
   with a POS chip in the orders table. Staff and above can sell;
   viewers cannot
+- Loyalty points — a customer phone number on a sale earns 1 point
+  per full 100 of the paid total; points expire after one year. At
+  the POS, typing the phone shows the customer's balance (and any
+  points expiring within 30 days); 100 points redeem for 75 off, in
+  whole blocks, minimum 100. The success screen and thermal receipt
+  show points redeemed, earned and the new balance. Cancelling or
+  deleting a sale restores redeemed points and claws back earned
+  ones.
 - Invoices — the Checkout page lists orders with a PDF download and a
   Print button (opens the invoice in a new tab for printing from the
   browser's PDF viewer). Invoices and POS receipts show who prepared

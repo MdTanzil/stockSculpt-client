@@ -17,6 +17,12 @@ import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
 import formatDate from "@/utils/formatDate";
 import { cashChange, parseCashReceived } from "@/utils/cashChange";
+import {
+  LOYALTY_REDEEM_BLOCK,
+  LOYALTY_REDEEM_VALUE,
+  maxRedeemBlocks,
+  pointsForAmount,
+} from "@/utils/loyalty";
 import generateInvoicePDF from "@/utils/generateInvoicePDF";
 import {
   effectivePrice,
@@ -35,6 +41,7 @@ import {
   Printer,
   ReceiptText,
   Search,
+  Sparkles,
   ShoppingCart,
   Trash,
 } from "lucide-react";
@@ -68,6 +75,28 @@ const POS = () => {
   // Customer details — optional, recorded on the sale.
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  // Loyalty: the phone customer's points balance (null until looked
+  // up) and how many 100-point blocks to redeem on this sale.
+  const [loyalty, setLoyalty] = useState(null);
+  const [redeemBlocks, setRedeemBlocks] = useState(0);
+  // Look up the customer's points balance as the phone is typed.
+  useEffect(() => {
+    const phone = customerPhone.trim();
+    setRedeemBlocks(0);
+    if (!shop?._id || phone.replace(/\D/g, "").length < 6) {
+      setLoyalty(null);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      axiosSecure
+        .get(`/shop/${shop._id}/loyalty/${encodeURIComponent(phone)}`)
+        .then((res) => setLoyalty(res.data))
+        .catch(() => setLoyalty(null));
+    }, 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customerPhone, shop?._id]);
+
   const [isCompleting, setIsCompleting] = useState(false);
   // The completed sale, once the server confirms it.
   const [sale, setSale] = useState(null);
@@ -302,12 +331,24 @@ const POS = () => {
     0
   );
 
+  // Loyalty redemption: blocks of 100 points for 75 off, capped by
+  // the balance and the bill. The payable total drives the cash
+  // change math and the earn preview.
+  const maxBlocks = maxRedeemBlocks(loyalty?.balance, total);
+  const appliedBlocks = Math.min(redeemBlocks, maxBlocks);
+  const loyaltyDiscount = appliedBlocks * LOYALTY_REDEEM_VALUE;
+  const payable = Math.max(0, total - loyaltyDiscount);
+  const earnPreview = customerPhone.trim()
+    ? pointsForAmount(payable)
+    : 0;
+
+
   // Live change/shortfall for the cash field (null until a usable
   // amount is typed). Display only — it never blocks the sale.
   const parsedCash =
     paymentMethod === "cash" ? parseCashReceived(cashReceived) : null;
   const changeInfo =
-    parsedCash === null ? null : cashChange(total, parsedCash);
+    parsedCash === null ? null : cashChange(payable, parsedCash);
 
   const handleCompleteSale = async () => {
     if (cart.length === 0) return;
@@ -321,12 +362,15 @@ const POS = () => {
         paymentMethod,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
+        pointsToRedeem: appliedBlocks * LOYALTY_REDEEM_BLOCK,
       });
       setSale(res.data);
       setSaleCash(parsedCash);
       setCart([]);
       setCustomerName("");
       setCustomerPhone("");
+      setLoyalty(null);
+      setRedeemBlocks(0);
       setCashReceived("");
       toast.success("Sale completed.");
       refetch();
@@ -432,6 +476,45 @@ const POS = () => {
                     {formatPrice(orderSavings(sale.products))}
                   </Typography>
                 </Box>
+              )}
+              {sale.loyalty && (
+                <>
+                  {sale.loyalty.redeemed > 0 && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        pt: 0.5,
+                      }}
+                    >
+                      <Typography variant="body2" color="success.main" fontWeight={600}>
+                        Points redeemed
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        color="success.main"
+                        fontWeight={700}
+                        className="tabular-nums"
+                      >
+                        {sale.loyalty.redeemed} pts (-{formatPrice(sale.loyalty.discount)})
+                      </Typography>
+                    </Box>
+                  )}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      pt: 0.5,
+                    }}
+                  >
+                    <Typography variant="body2" color="text.secondary">
+                      Points earned · balance
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600} className="tabular-nums">
+                      +{sale.loyalty.earned} · {sale.loyalty.balance} pts
+                    </Typography>
+                  </Box>
+                </>
               )}
               {saleCash !== null && (
                 <>
@@ -845,6 +928,47 @@ const POS = () => {
                     {formatPrice(total)}
                   </Typography>
                 </Box>
+                {appliedBlocks > 0 && (
+                  <>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        mt: 0.5,
+                      }}
+                    >
+                      <Typography variant="body2" color="success.main" fontWeight={600}>
+                        Points discount ({appliedBlocks * LOYALTY_REDEEM_BLOCK} pts)
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        color="success.main"
+                        fontWeight={700}
+                        className="tabular-nums"
+                      >
+                        -{formatPrice(loyaltyDiscount)}
+                      </Typography>
+                    </Box>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        mt: 0.5,
+                      }}
+                    >
+                      <Typography variant="subtitle1" fontWeight={700}>
+                        Payable
+                      </Typography>
+                      <Typography
+                        variant="subtitle1"
+                        fontWeight={800}
+                        className="tabular-nums"
+                      >
+                        {formatPrice(payable)}
+                      </Typography>
+                    </Box>
+                  </>
+                )}
                 {/* Customer — optional, recorded on the sale. */}
                 <TextField
                   label="Customer name (optional)"
@@ -862,6 +986,98 @@ const POS = () => {
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   sx={{ mt: 1.5 }}
                 />
+                {loyalty && (
+                  <Box
+                    sx={{
+                      mt: 1.5,
+                      p: 1.5,
+                      borderRadius: "12px",
+                      border: "1px solid",
+                      borderColor: "divider",
+                      backgroundColor: "action.hover",
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 1,
+                      }}
+                    >
+                      <Typography
+                        variant="body2"
+                        fontWeight={600}
+                        sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        Loyalty points
+                      </Typography>
+                      <Chip
+                        size="small"
+                        color={loyalty.balance >= LOYALTY_REDEEM_BLOCK ? "primary" : "default"}
+                        label={`${loyalty.balance} pts`}
+                      />
+                    </Box>
+                    {loyalty.expiringSoon > 0 && (
+                      <Typography variant="caption" color="warning.main" sx={{ display: "block", mt: 0.5 }}>
+                        {loyalty.expiringSoon} points expire within 30 days
+                      </Typography>
+                    )}
+                    {maxBlocks > 0 ? (
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          mt: 1,
+                        }}
+                      >
+                        <Typography variant="body2" color="text.secondary">
+                          Redeem {LOYALTY_REDEEM_BLOCK} pts ={" "}
+                          {formatPrice(LOYALTY_REDEEM_VALUE)} off
+                        </Typography>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                          <IconButton
+                            size="small"
+                            aria-label="Redeem fewer points"
+                            disabled={appliedBlocks === 0}
+                            onClick={() => setRedeemBlocks(Math.max(0, appliedBlocks - 1))}
+                          >
+                            <Minus className="h-4 w-4" />
+                          </IconButton>
+                          <Typography
+                            variant="body2"
+                            fontWeight={700}
+                            className="tabular-nums"
+                            sx={{ minWidth: 64, textAlign: "center" }}
+                          >
+                            {appliedBlocks * LOYALTY_REDEEM_BLOCK} pts
+                          </Typography>
+                          <IconButton
+                            size="small"
+                            aria-label="Redeem more points"
+                            disabled={appliedBlocks >= maxBlocks}
+                            onClick={() => setRedeemBlocks(appliedBlocks + 1)}
+                          >
+                            <Plus className="h-4 w-4" />
+                          </IconButton>
+                        </Box>
+                      </Box>
+                    ) : (
+                      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                        {loyalty.balance >= LOYALTY_REDEEM_BLOCK
+                          ? "Bill is too small to redeem points."
+                          : `Needs ${LOYALTY_REDEEM_BLOCK} points to redeem.`}
+                      </Typography>
+                    )}
+                    {earnPreview > 0 && (
+                      <Typography variant="caption" color="success.main" fontWeight={600} sx={{ display: "block", mt: 0.5 }}>
+                        This sale earns {earnPreview} point{earnPreview === 1 ? "" : "s"}
+                      </Typography>
+                    )}
+                  </Box>
+                )}
                 <ToggleButtonGroup
                   value={paymentMethod}
                   exclusive
