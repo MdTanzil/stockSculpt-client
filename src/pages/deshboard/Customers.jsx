@@ -1,6 +1,7 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Skeleton from "@mui/material/Skeleton";
 import Table from "@mui/material/Table";
@@ -142,6 +143,9 @@ const Customers = () => {
                   <TableCell sx={headerCellSx} align="right">
                     Total spent
                   </TableCell>
+                  <TableCell sx={headerCellSx} align="right">
+                    Loyalty points
+                  </TableCell>
                   <TableCell sx={headerCellSx}>Last order</TableCell>
                   <TableCell sx={headerCellSx} align="right">
                     Action
@@ -175,6 +179,44 @@ const Customers = () => {
                       className="tabular-nums"
                     >
                       {formatPrice(customer.totalSpent)}
+                    </TableCell>
+                    <TableCell align="right" className="tabular-nums">
+                      {customer.phone ? (
+                        <>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "flex-end",
+                              gap: 1,
+                            }}
+                          >
+                            <span style={{ fontWeight: 500 }}>
+                              {customer.loyaltyPoints ?? 0} pts
+                            </span>
+                            {(customer.loyaltyPoints ?? 0) >= 100 ? (
+                              <Chip
+                                label="Redeem ready"
+                                size="small"
+                                color="success"
+                                variant="outlined"
+                              />
+                            ) : null}
+                          </Box>
+                          {customer.pointsExpiringSoon > 0 ? (
+                            <Typography
+                              variant="caption"
+                              display="block"
+                              color="warning.main"
+                            >
+                              {customer.pointsExpiringSoon} pts expire by{" "}
+                              {formatDate(customer.pointsNextExpiry)}
+                            </Typography>
+                          ) : null}
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </TableCell>
                     <TableCell sx={{ color: "text.secondary" }}>
                       {formatDate(customer.lastOrderAt)}
