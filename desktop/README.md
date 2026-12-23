@@ -44,4 +44,8 @@ Tauri uses the system WebView2 instead of bundling a browser.
 
 A GitHub Actions workflow (`.github/workflows/build-desktop-windows.yml` in the client repo)
 builds the installer on a Windows runner and uploads it as a
-downloadable artifact, so no local Windows build setup is needed.
+downloadable artifact (`StockSculpt-POS-Windows`, containing the
+NSIS `.exe` and `.msi`), so no local Windows build setup is needed.
+It runs on pushes that touch `desktop/**` and can also be started
+manually from the Actions tab ("Build desktop Windows installer" →
+"Run workflow").
