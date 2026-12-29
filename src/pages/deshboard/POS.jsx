@@ -86,6 +86,7 @@ const POS = () => {
   // Loyalty: the phone customer's points balance (null until looked
   // up) and how many 100-point blocks to redeem on this sale.
   const [loyalty, setLoyalty] = useState(null);
+  const [customerInfo, setCustomerInfo] = useState(null);
   const [redeemBlocks, setRedeemBlocks] = useState(0);
   const [billDiscount, setBillDiscount] = useState("");
   const [heldSales, setHeldSales] = useState(() => {
@@ -98,6 +99,7 @@ const POS = () => {
     setRedeemBlocks(0);
     if (!shop?._id || phone.replace(/\D/g, "").length < 6) {
       setLoyalty(null);
+      setCustomerInfo(null);
       return undefined;
     }
     const timer = setTimeout(() => {
@@ -105,6 +107,17 @@ const POS = () => {
         .get(`/shop/${shop._id}/loyalty/${encodeURIComponent(phone)}`)
         .then((res) => setLoyalty(res.data))
         .catch(() => setLoyalty(null));
+      axiosSecure
+        .get(`/shop/${shop._id}/customers`)
+        .then((res) => {
+          const digits = phone.replace(/\D/g, "").slice(-10);
+          const found = (res.data || []).find(
+            (c) => (c.phone || "").replace(/\D/g, "").slice(-10) === digits
+          );
+          setCustomerInfo(found || null);
+          if (found?.name) setCustomerName((prev) => prev || found.name);
+        })
+        .catch(() => setCustomerInfo(null));
     }, 500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1171,6 +1184,36 @@ const POS = () => {
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   sx={{ mt: 1.5 }}
                 />
+                {customerInfo && (
+                  <Box sx={{ mt: 1.5, p: 1.5, borderRadius: "12px", border: "1px solid", borderColor: "divider" }}>
+                    <Typography variant="body2" fontWeight={700}>
+                      {customerInfo.name || "Returning customer"}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {customerInfo.orderCount ?? customerInfo.orders ?? 0} orders · spent {formatPrice(customerInfo.totalSpent ?? customerInfo.spent ?? 0)}
+                      {customerInfo.lastOrderAt ? ` · last ${formatDate(customerInfo.lastOrderAt)}` : ""}
+                    </Typography>
+                  </Box>
+                )}
+                {customerPhone.trim() && !customerInfo && (
+                  <Button
+                    size="small"
+                    sx={{ mt: 1 }}
+                    onClick={async () => {
+                      try {
+                        await axiosSecure.post(`/shop/${shop._id}/customer`, {
+                          name: customerName.trim(),
+                          phone: customerPhone.trim(),
+                        });
+                        toast.success("Customer saved.");
+                      } catch (error) {
+                        toast.error(error.response?.data?.error || "Could not save customer.");
+                      }
+                    }}
+                  >
+                    Save as customer
+                  </Button>
+                )}
                 {loyalty && (
                   <Box
                     sx={{
