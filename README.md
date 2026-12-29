@@ -21,6 +21,8 @@ loyalty points, suppliers and reports in one dashboard.
 - **Batch expiry tracking** — one row per carton (quantity + expiry date);
   sales deduct earliest-expiry first (FEFO); near-expiry badges
 - Barcode per product (unique per shop), CSV import (with per-row errors) and export
+- **Barcode label printing** — printable label sheet (name, price, scannable barcode)
+- **Expired batch write-off** — one click removes expired cartons from stock (manager+, audit-logged)
 
 ### 🛒 Orders & POS
 - Orders check and decrement stock; cancelling or deleting gives it back
@@ -30,6 +32,7 @@ loyalty points, suppliers and reports in one dashboard.
 - **Loyalty points** — phone number on a sale earns 1 point per 100 paid;
   100 points = 75 off; points expire after 1 year
 - PDF invoices and receipts with customer name/phone and "Prepared by"
+- **End-of-day summary (Z-report)** — today's sales, cash vs card, loyalty discount, top items; printable
 
 ### 👥 Customers & team
 - Customers page — order count, total spent, **points balance** with
@@ -46,6 +49,7 @@ loyalty points, suppliers and reports in one dashboard.
 ### 📊 Reports & dashboard
 - Revenue chart (6 months), KPI cards, low-stock banner, recent orders
 - Sales by product / category / month, best sellers, inventory valuation
+- **Expiry report** — dated batches soonest-first, days left, value at risk
 - Date-range filter, CSV + PDF export; dark mode
 
 ### 💳 Plans & payments

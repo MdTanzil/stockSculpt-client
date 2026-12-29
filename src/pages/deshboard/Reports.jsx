@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import exportCsv from "@/utils/exportCsv";
 import formatDate from "@/utils/formatDate";
 import generateReportPdf from "@/utils/generateReportPdf";
+import { expiryReportRows, expiryReportTotals } from "@/utils/expiryReport";
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import useShop from "@/hooks/useShop";
 import {
@@ -101,7 +102,7 @@ const ReportSection = ({
 
 const Reports = () => {
   const axiosSecure = useAxiosSecure();
-  const { shop } = useShop();
+  const { shop, products } = useShop();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
@@ -163,6 +164,8 @@ const Reports = () => {
   const salesByCategory = categoryQuery.data || [];
   const salesByMonth = monthlyQuery.data || [];
   const inventory = inventoryQuery.data || { items: [], totals: {} };
+  const expiryRows = useMemo(() => expiryReportRows(products || []), [products]);
+  const expiryTotals = expiryReportTotals(expiryRows);
 
   // Best sellers = top 5 by revenue (the list is already revenue-sorted);
   // slow movers = the 5 lowest, including products with no sales at all.
@@ -293,6 +296,39 @@ const Reports = () => {
         ])
       );
       toast.success("Inventory valuation exported as CSV.");
+    },
+    expiryCsv: () => {
+      exportCsv(
+        "expiry-report.csv",
+        ["Product", "Category", "Quantity", "Expiry date", "Days left", "Status", "Value at risk ($)"],
+        expiryRows.map((row) => [
+          row.productName,
+          row.category,
+          row.quantity,
+          row.expiryDate,
+          row.daysLeft,
+          row.status === "expired" ? "Expired" : row.status === "expiring-soon" ? "Expiring soon" : "OK",
+          row.valueAtRisk.toFixed(2),
+        ])
+      );
+    },
+    expiryPdf: () => {
+      generateReportPdf({
+        title: "Expiry Report",
+        subtitle: "Dated batches, soonest expiry first",
+        shopName: shop?.shopName || shop?.name,
+        headers: ["Product", "Qty", "Expiry date", "Days left", "Status", "Value at risk"],
+        rows: expiryRows.map((row) => [
+          row.productName,
+          row.quantity,
+          formatDate(row.expiryDate),
+          row.daysLeft,
+          row.status === "expired" ? "Expired" : row.status === "expiring-soon" ? "Expiring soon" : "OK",
+          formatMoney(row.valueAtRisk),
+        ]),
+        filename: "expiry-report.pdf",
+        footer: `${expiryTotals.expiredBatches} expired · ${expiryTotals.expiringSoonBatches} expiring within 30 days · ${formatMoney(expiryTotals.valueAtRisk)} at risk`,
+      });
     },
     inventoryPdf: () => {
       generateReportPdf({
@@ -756,6 +792,71 @@ const Reports = () => {
                   Total {formatMoney(inventory.totals.totalValue)}
                 </TableCell>
                 <TableCell />
+              </TableRow>
+            </TableFooter>
+          </Table>
+        </TableContainer>
+      </ReportSection>
+
+      {/* Expiry report */}
+      <ReportSection
+        title="Expiry Report"
+        subtitle={`Dated batches, soonest expiry first · ${expiryTotals.expiredBatches} expired · ${expiryTotals.expiringSoonBatches} expiring within 30 days · ${formatMoney(expiryTotals.valueAtRisk)} at risk`}
+        onExportCsv={exporters.expiryCsv}
+        onExportPdf={exporters.expiryPdf}
+      >
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell sx={headerCellSx}>Product</TableCell>
+                <TableCell sx={headerCellSx}>Category</TableCell>
+                <TableCell sx={headerCellSx} align="right">Quantity</TableCell>
+                <TableCell sx={headerCellSx}>Expiry date</TableCell>
+                <TableCell sx={headerCellSx} align="right">Days left</TableCell>
+                <TableCell sx={headerCellSx}>Status</TableCell>
+                <TableCell sx={headerCellSx} align="right">Value at risk</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {expiryRows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} align="center">
+                    No dated batches yet. Add expiry dates to product batches to track them here.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                expiryRows.map((row, index) => (
+                  <TableRow key={`${row.productId}-${row.expiryDate}-${index}`} sx={zebraRowSx}>
+                    <TableCell>{row.productName}</TableCell>
+                    <TableCell>{row.category}</TableCell>
+                    <TableCell align="right">{row.quantity}</TableCell>
+                    <TableCell>{formatDate(row.expiryDate)}</TableCell>
+                    <TableCell align="right">{row.daysLeft}</TableCell>
+                    <TableCell>
+                      {row.status === "expired" ? (
+                        <Chip label="Expired" color="error" size="small" />
+                      ) : row.status === "expiring-soon" ? (
+                        <Chip label="Expiring soon" color="warning" size="small" />
+                      ) : (
+                        <Chip label="OK" color="success" size="small" />
+                      )}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                      {formatMoney(row.valueAtRisk)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={6} sx={{ fontWeight: 700 }}>
+                  {expiryTotals.batches} dated batches · {expiryTotals.expiredBatches} expired · {expiryTotals.expiringSoonBatches} expiring within 30 days
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  {formatMoney(expiryTotals.valueAtRisk)} at risk
+                </TableCell>
               </TableRow>
             </TableFooter>
           </Table>

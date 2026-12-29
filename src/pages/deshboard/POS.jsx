@@ -3,6 +3,11 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import Divider from "@mui/material/Divider";
 import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -24,6 +29,7 @@ import {
   pointsForAmount,
 } from "@/utils/loyalty";
 import generateInvoicePDF from "@/utils/generateInvoicePDF";
+import { summarizeDay } from "@/utils/daySummary";
 import {
   effectivePrice,
   hasDiscount,
@@ -44,6 +50,7 @@ import {
   Sparkles,
   ShoppingCart,
   Trash,
+  CalendarCheck,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
@@ -58,6 +65,7 @@ const POS = () => {
     shop,
     shopLoading,
     products,
+    orders,
     refetch,
     orderRefetch,
     isLoading,
@@ -115,6 +123,8 @@ const POS = () => {
   // Draft text for the quantity field on each cart line, keyed by
   // product id. Typing updates the draft; blur or Enter commits it.
   const [qtyDrafts, setQtyDrafts] = useState({});
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const daySummary = summarizeDay(orders || []);
 
   // Stop the camera when leaving the page.
   useEffect(
@@ -617,6 +627,35 @@ const POS = () => {
     );
   }
 
+
+  const printDaySummary = () => {
+    const d = daySummary;
+    const rows = [
+      ["Sales", d.salesCount],
+      ["Units sold", d.unitsSold],
+      ["Cash", formatPrice(d.cash)],
+      ["Card", formatPrice(d.card)],
+      ...(d.other > 0 ? [["Other / not recorded", formatPrice(d.other)]] : []),
+      ...(d.loyaltyDiscount > 0
+        ? [["Loyalty discount", `-${formatPrice(d.loyaltyDiscount)}`]]
+        : []),
+      ["Total", formatPrice(d.total)],
+    ];
+    const win = window.open("", "_blank");
+    if (!win) return;
+    win.document.write(`<!doctype html><html><head><title>Day summary</title>
+      <style>body{font-family:'Courier New',monospace;width:300px;margin:16px auto}
+      h2{text-align:center;margin:0}.c{text-align:center}.row{display:flex;justify-content:space-between;margin:4px 0}
+      .dash{border-top:1px dashed #000;margin:8px 0}.b{font-weight:700}</style></head><body>
+      <h2>${shop?.shopName || shop?.name || "StockSculpt"}</h2>
+      <div class="c">End-of-day summary<br>${formatDate(new Date())}</div>
+      <div class="dash"></div>
+      ${rows.map(([k, v]) => `<div class="row${k === "Total" ? " b" : ""}"><span>${k}</span><span>${v}</span></div>`).join("")}
+      ${d.topItems.length ? `<div class="dash"></div><div class="b">Top items</div>${d.topItems.map((i) => `<div class="row"><span>${i.name}</span><span>x${i.quantity}</span></div>`).join("")}` : ""}
+      <script>window.onload=()=>window.print()</script></body></html>`);
+    win.document.close();
+  };
+
   return (
     <div>
       <Typography variant="h4" align="center" fontWeight={700} color="primary.main">
@@ -631,6 +670,74 @@ const POS = () => {
         Tap a product, or scan its barcode, to add it to the sale. Stock
         is decremented when the sale completes.
       </Typography>
+      <Box sx={{ display: "flex", justifyContent: "center", mt: 1.5 }}>
+        <Button
+          variant="outlined"
+          size="small"
+          startIcon={<CalendarCheck className="h-4 w-4" />}
+          onClick={() => setSummaryOpen(true)}
+        >
+          Today&apos;s summary
+        </Button>
+      </Box>
+      <Dialog open={summaryOpen} onClose={() => setSummaryOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle>Today&apos;s summary</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {formatDate(new Date())} · completed sales only — cash in the
+            drawer should match the cash line.
+          </Typography>
+          {[
+            ["Sales", daySummary.salesCount],
+            ["Units sold", daySummary.unitsSold],
+            ["Cash", formatPrice(daySummary.cash)],
+            ["Card", formatPrice(daySummary.card)],
+            ...(daySummary.other > 0
+              ? [["Other / not recorded", formatPrice(daySummary.other)]]
+              : []),
+            ...(daySummary.loyaltyDiscount > 0
+              ? [["Loyalty discount", `-${formatPrice(daySummary.loyaltyDiscount)}`]]
+              : []),
+            ...(daySummary.pointsEarned > 0
+              ? [["Points earned / redeemed", `${daySummary.pointsEarned} / ${daySummary.pointsRedeemed}`]]
+              : []),
+          ].map(([label, value]) => (
+            <Box key={label} sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}>
+              <Typography variant="body2">{label}</Typography>
+              <Typography variant="body2" fontWeight={600} className="tabular-nums">{value}</Typography>
+            </Box>
+          ))}
+          <Divider sx={{ my: 1.5 }} />
+          <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+            <Typography fontWeight={700}>Total</Typography>
+            <Typography fontWeight={700} className="tabular-nums">{formatPrice(daySummary.total)}</Typography>
+          </Box>
+          {daySummary.topItems.length > 0 && (
+            <>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mt: 2, mb: 0.5 }}>
+                Top items today
+              </Typography>
+              {daySummary.topItems.map((item) => (
+                <Box key={item.name} sx={{ display: "flex", justifyContent: "space-between", py: 0.25 }}>
+                  <Typography variant="body2">{item.name}</Typography>
+                  <Typography variant="body2" className="tabular-nums">x{item.quantity}</Typography>
+                </Box>
+              ))}
+            </>
+          )}
+          {daySummary.salesCount === 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              No completed sales yet today.
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setSummaryOpen(false)}>Close</Button>
+          <Button variant="contained" startIcon={<Printer className="h-4 w-4" />} onClick={printDaySummary}>
+            Print summary
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_360px]">
         <div>

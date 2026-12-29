@@ -30,8 +30,11 @@ import {
 } from "@/utils/expiry";
 import { duplicateFormValues } from "@/utils/duplicateProduct";
 import { downloadProductsCsv } from "@/utils/productCsv";
+import { printBarcodeLabels } from "@/utils/barcodeLabels";
+import { effectivePrice } from "@/utils/productPrice";
+import Checkbox from "@mui/material/Checkbox";
 import { nextSort, sortProducts } from "@/utils/productSort";
-import { Download, Plus, Search, Trash2, Upload } from "lucide-react";
+import { Barcode, Download, Plus, Printer, Search, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
@@ -48,6 +51,10 @@ const ManageProduct = () => {
   // Product waiting on delete confirmation (a MUI dialog, not
   // window.confirm — the confirm dialog must be clickable everywhere).
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [writeOffTarget, setWriteOffTarget] = useState(null);
+  const [labelsOpen, setLabelsOpen] = useState(false);
+  const [labelSelection, setLabelSelection] = useState({});
+  const [labelCopies, setLabelCopies] = useState(1);
   const [editProduct, setEditProduct] = useState(null);
   // Product being duplicated: the dialog opens in add mode prefilled
   // from it, so saving creates a new product instead of updating.
@@ -345,6 +352,66 @@ const ManageProduct = () => {
     setOpen(true);
   };
 
+
+  const expiredInfo = (product) => {
+    if (!product) return { units: 0, batches: 0, value: 0 };
+    const today = new Date();
+    const todayOnly = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const expired = (product.batches || []).filter((batch) => {
+      const day = expiryDateOnly(batch.expiryDate);
+      return day && day < todayOnly && Number(batch.quantity) > 0;
+    });
+    const units = expired.reduce((sum, b) => sum + (Number(b.quantity) || 0), 0);
+    return {
+      units,
+      batches: expired.length,
+      value: Math.round(units * effectivePrice(product) * 100) / 100,
+    };
+  };
+
+  const handleWriteOff = async () => {
+    if (!writeOffTarget) return;
+    try {
+      const res = await axiosSecure.post(
+        `/products/${writeOffTarget._id}/write-off-expired`
+      );
+      toast.success(res.data.message || "Expired stock written off.");
+      setWriteOffTarget(null);
+      refetch();
+    } catch (error) {
+      toast.error(
+        error.response?.data?.error || "Could not write off expired stock."
+      );
+    }
+  };
+
+  const barcodeProducts = (products || []).filter((p) => p.barcode);
+  const openLabels = () => {
+    setLabelSelection(
+      Object.fromEntries(barcodeProducts.map((p) => [p._id, true]))
+    );
+    setLabelCopies(1);
+    setLabelsOpen(true);
+  };
+  const printLabels = () => {
+    const chosen = barcodeProducts.filter((p) => labelSelection[p._id]);
+    if (chosen.length === 0) {
+      toast.error("Select at least one product.");
+      return;
+    }
+    const ok = printBarcodeLabels(
+      chosen.map((p) => ({
+        name: p.name,
+        price: effectivePrice(p),
+        barcode: p.barcode,
+        copies: labelCopies,
+      })),
+      shop?.shopName || shop?.name
+    );
+    if (!ok) toast.error("Allow popups to print labels.");
+    else setLabelsOpen(false);
+  };
+
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
@@ -412,6 +479,13 @@ const ManageProduct = () => {
               startIcon={<Download className="h-4 w-4" />}
             >
               Export CSV
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={openLabels}
+              startIcon={<Barcode className="h-4 w-4" />}
+            >
+              Print labels
             </Button>
           </Stack>
         ) : null}
@@ -666,6 +740,88 @@ const ManageProduct = () => {
             </Button>
           </DialogActions>
         </Dialog>
+        <Dialog open={!!writeOffTarget} onClose={() => setWriteOffTarget(null)}>
+          <DialogTitle>Write off expired stock?</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              {writeOffTarget?.name}: {expiredInfo(writeOffTarget).units} expired
+              units from {expiredInfo(writeOffTarget).batches} batch
+              {expiredInfo(writeOffTarget).batches === 1 ? "" : "es"} (
+              ${expiredInfo(writeOffTarget).value.toFixed(2)}) will be removed
+              from stock. This cannot be undone, and it is recorded in the
+              activity log.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button variant="outlined" onClick={() => setWriteOffTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="contained" color="error" onClick={handleWriteOff}>
+              Write off expired
+            </Button>
+          </DialogActions>
+        </Dialog>
+        <Dialog open={labelsOpen} onClose={() => setLabelsOpen(false)} fullWidth maxWidth="sm">
+          <DialogTitle>Print barcode labels</DialogTitle>
+          <DialogContent>
+            {barcodeProducts.length === 0 ? (
+              <DialogContentText>
+                No products have a barcode yet. Add a barcode to a product
+                first, then print its label here.
+              </DialogContentText>
+            ) : (
+              <>
+                <DialogContentText sx={{ mb: 1 }}>
+                  Choose products and copies per label. Labels print on a
+                  sheet with name, price and a scannable barcode.
+                </DialogContentText>
+                <Stack spacing={0.5} sx={{ maxHeight: 320, overflowY: "auto" }}>
+                  {barcodeProducts.map((product) => (
+                    <FormControlLabel
+                      key={product._id}
+                      control={
+                        <Checkbox
+                          checked={!!labelSelection[product._id]}
+                          onChange={(e) =>
+                            setLabelSelection((prev) => ({
+                              ...prev,
+                              [product._id]: e.target.checked,
+                            }))
+                          }
+                        />
+                      }
+                      label={`${product.name} — ${product.barcode} — $${effectivePrice(product).toFixed(2)}`}
+                    />
+                  ))}
+                </Stack>
+                <TextField
+                  label="Copies per label"
+                  type="number"
+                  size="small"
+                  value={labelCopies}
+                  onChange={(e) =>
+                    setLabelCopies(Math.max(1, Math.min(100, Number(e.target.value) || 1)))
+                  }
+                  sx={{ mt: 2, width: 180 }}
+                  slotProps={{ htmlInput: { min: 1, max: 100 } }}
+                />
+              </>
+            )}
+          </DialogContent>
+          <DialogActions>
+            <Button variant="outlined" onClick={() => setLabelsOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<Printer className="h-4 w-4" />}
+              onClick={printLabels}
+              disabled={barcodeProducts.length === 0}
+            >
+              Print labels
+            </Button>
+          </DialogActions>
+        </Dialog>
       </div>
       <div className="p-2 mt-4">
         {isProductLoading ? (
@@ -770,6 +926,7 @@ const ManageProduct = () => {
               }
               canEdit={canEdit}
               canDelete={canDelete}
+              onWriteOffExpired={setWriteOffTarget}
             />
           </>
         )}

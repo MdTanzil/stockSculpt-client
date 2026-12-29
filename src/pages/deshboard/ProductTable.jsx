@@ -28,7 +28,7 @@ import {
   nearestExpiry,
 } from "@/utils/expiry";
 import formatDate from "@/utils/formatDate";
-import { Copy, Package, Pencil, SearchX, Star, Trash } from "lucide-react";
+import { Copy, Package, Pencil, SearchX, Star, Trash, Trash2 } from "lucide-react";
 
 const getInitials = (name = "") =>
   name
@@ -117,6 +117,7 @@ const ProductTable = ({
   onEdit,
   onDelete,
   onDuplicate,
+  onWriteOffExpired,
   atLimit,
   canEdit,
   canDelete,
@@ -327,6 +328,18 @@ const ProductTable = ({
                       >
                         <Pencil className="h-4 w-4" />
                       </IconButton>
+                    ) : null}
+                    {canDelete && expiryStatus(product) === "expired" ? (
+                      <Tooltip title="Write off expired">
+                        <IconButton
+                          size="small"
+                          color="warning"
+                          onClick={() => onWriteOffExpired?.(product)}
+                          aria-label={`Write off expired stock of ${product.name}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </IconButton>
+                      </Tooltip>
                     ) : null}
                     {canDelete ? (
                       <IconButton
