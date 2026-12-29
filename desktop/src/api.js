@@ -51,7 +51,7 @@ export const signIn = async (email, password) => {
   }
   const { accessToken } = await request("/auth/login", {
     method: "POST",
-    body: { email: data.email, provider: "google" },
+    body: { email: data.email, provider: "google", idToken: data.idToken },
   });
   const shop = await request("/shop/user", { token: accessToken });
   return {

@@ -57,11 +57,13 @@ const AuthProvider = ({ children }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        const userEmail = { email: user.email, provider: "google" };
-
         try {
-          //TODO: send  a request to backend and get token
-          const res = await axiosPublic.post("/auth/login", userEmail);
+          const idToken = await user.getIdToken();
+          const res = await axiosPublic.post("/auth/login", {
+            email: user.email,
+            provider: "google",
+            idToken,
+          });
           if (res.data.accessToken) {
             localStorage.setItem(
               "access-token",
