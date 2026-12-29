@@ -26,8 +26,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { formatPrice } from "@/utils/currency";
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 const Scan = () => {
   const axiosSecure = useAxiosSecure();

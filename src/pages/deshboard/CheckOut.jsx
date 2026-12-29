@@ -16,8 +16,8 @@ import generateInvoicePDF, {
   openInvoicePDF,
 } from "@/utils/generateInvoicePDF";
 import { Download, FileText, Printer } from "lucide-react";
+import { formatPrice } from "@/utils/currency";
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 const headerCellSx = {
   textTransform: "uppercase",

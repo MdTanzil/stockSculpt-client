@@ -29,6 +29,7 @@ import {
 } from "@/utils/expiry";
 import formatDate from "@/utils/formatDate";
 import { Copy, Package, Pencil, SearchX, Star, Trash, Trash2 } from "lucide-react";
+import { formatPrice } from "@/utils/currency";
 
 const getInitials = (name = "") =>
   name
@@ -38,7 +39,6 @@ const getInitials = (name = "") =>
     .slice(0, 2)
     .toUpperCase() || "PR";
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 const headerCellSx = {
   textTransform: "uppercase",

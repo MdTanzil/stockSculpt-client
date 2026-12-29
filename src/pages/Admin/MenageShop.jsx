@@ -147,7 +147,7 @@ const MenageShop = () => {
         Swal.fire({
           icon: "error",
           title: "Could not send email",
-          text: "The email service is not available right now. Please try again later.",
+          text: error.response?.data?.error || "The email service is not available right now. Please try again later.",
         });
       }
     }

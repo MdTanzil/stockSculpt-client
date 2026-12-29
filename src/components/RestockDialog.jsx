@@ -32,8 +32,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import { formatPrice } from "@/utils/currency";
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 // One-click restock: turns the dashboard's low-stock list into a draft
 // purchase order. Quantities are suggested (enough to reach twice

@@ -1,26 +1,24 @@
 import axios from "axios";
 
-const url = `https://api.imgbb.com/1/upload?key=de14e2d75407d717a2f163638694044f`;
-
+// Uploads go through the StockSculpt server, which holds the image-host
+// key — no key ships in the browser bundle. Returns the URL or false.
 const imageUpload = async (imageFile) => {
+  if (!imageFile) return false;
   try {
-    const formData = new FormData();
-    formData.append("image", imageFile); // Correct way to send file
-
-    const res = await axios.post(url, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(imageFile);
     });
-
-    if (res.data.success) {
-      return res.data.data.display_url; // Return image URL
-    }
-  } catch (error) {
-    console.error(
-      "Image upload failed:",
-      error.response?.data || error.message
+    const res = await axios.post(
+      "https://stock-sculpt-server.vercel.app/api/upload/image",
+      { image: base64 },
+      { headers: { Authorization: localStorage.getItem("access-token") || "" } }
     );
+    return res.data.url || false;
+  } catch (error) {
+    console.error("Image upload failed:", error.response?.data || error.message);
     return false;
   }
 };

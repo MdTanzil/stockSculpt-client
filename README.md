@@ -32,6 +32,7 @@ loyalty points, suppliers and reports in one dashboard.
 - **Loyalty points** — phone number on a sale earns 1 point per 100 paid;
   100 points = 75 off; points expire after 1 year
 - PDF invoices and receipts with customer name/phone and "Prepared by"
+- Bill discount, VAT/tax rate (Settings), held sales, shop currency symbol (Settings)
 - **End-of-day summary (Z-report)** — today's sales, cash vs card, loyalty discount, top items; printable
 
 ### 👥 Customers & team

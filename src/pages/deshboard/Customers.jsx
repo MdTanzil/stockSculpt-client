@@ -18,6 +18,7 @@ import useShop from "@/hooks/useShop";
 import formatDate from "@/utils/formatDate";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { formatPrice } from "@/utils/currency";
 
 const headerCellSx = {
   textTransform: "uppercase",
@@ -30,7 +31,6 @@ const zebraRowSx = {
   "&:nth-of-type(odd)": { backgroundColor: "action.hover" },
 };
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 // The shop's customers, grouped by the server from the name and phone
 // recorded on orders. Open to every shop (free included) and every

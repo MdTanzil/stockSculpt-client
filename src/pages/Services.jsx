@@ -1,92 +1,43 @@
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Container,
-  Typography,
-} from "@mui/material";
-import {
-  Boxes,
-  ClipboardList,
-  FileText,
-  LayoutDashboard,
-  Store,
-  TrendingUp,
-} from "lucide-react";
+import { Box, Button, Card, CardContent, Container, Typography } from "@mui/material";
+import { Barcode, ClipboardList, MonitorSmartphone, ReceiptText, Tags, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const Services = () => {
-  const services = [
-    {
-      icon: Store,
-      title: "Store Setup",
-      text: "Create your own shop with a name, logo and address, and manage everything from a single dashboard.",
-    },
-    {
-      icon: Boxes,
-      title: "Inventory Management",
-      text: "Add products with images, prices, categories and stock quantities. Update or remove them any time.",
-    },
-    {
-      icon: ClipboardList,
-      title: "Order Management",
-      text: "Build orders from your stock, set quantities and status, and keep every order organised and searchable.",
-    },
-    {
-      icon: LayoutDashboard,
-      title: "Dashboard Overview",
-      text: "Totals for products, orders and revenue, plus low-stock alerts, all on one simple dashboard home.",
-    },
-    {
-      icon: FileText,
-      title: "Invoices & Checkout",
-      text: "Download a clean PDF invoice for any order, with item lines and the total amount, ready to share.",
-    },
-    {
-      icon: TrendingUp,
-      title: "Growth Plans",
-      text: "Start free and upgrade when your shop grows, with higher product limits on paid subscription plans.",
-    },
-  ];
+const services = [
+  { icon: MonitorSmartphone, title: "Web + desktop POS", text: "Sell from the browser or the lightweight Windows counter app, with barcode scanning, loyalty lookup and thermal receipts." },
+  { icon: ClipboardList, title: "Stock & batch control", text: "Per-carton batches with expiry dates, FEFO selling, restock alerts, CSV import/export and printable barcode labels." },
+  { icon: ReceiptText, title: "Orders & invoices", text: "Manual orders and counter sales with PDF invoices, customer records and a complete activity history." },
+  { icon: Users, title: "Customers & loyalty", text: "Phone-based customer records, points earning and redemption, and balances visible right at the counter." },
+  { icon: Barcode, title: "Barcode tools", text: "Unique barcode per product, scan-to-sell, scan-to-find, and label printing for your shelves." },
+  { icon: Tags, title: "Plans that grow with you", text: "Start free, upgrade when you need POS, reports, suppliers and staff roles. Your data is never deleted on downgrade." },
+];
 
-  return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
-      <Box sx={{ mx: "auto", maxWidth: "48rem", textAlign: "center" }}>
-        <Typography variant="h4" component="h1" fontWeight="bold" color="primary">
-          Our Services
+const Services = () => (
+  <Box>
+    <Box sx={{ background: "linear-gradient(135deg,#0b1f35,#123a63)", color: "#fff", py: { xs: 6, md: 9 } }}>
+      <Container maxWidth="md" sx={{ textAlign: "center" }}>
+        <Typography variant="h3" fontWeight={800}>Our Services</Typography>
+        <Typography variant="h6" sx={{ mt: 2, opacity: 0.85, fontWeight: 400 }}>
+          Everything a shop needs to sell, stock and grow — in one place.
         </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mt: 2, fontSize: "1.125rem" }}>
-          Everything a small shop needs to run its inventory, orders and sales
-          in one place.
-        </Typography>
-      </Box>
-
-      <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {services.map((service) => (
-          <Card key={service.title} variant="outlined">
-            <CardContent sx={{ p: 3 }}>
-              <Box sx={{ color: "primary.main", display: "flex" }}>
-                <service.icon size={32} />
-              </Box>
-              <Typography variant="h6" component="h2" sx={{ mt: 2 }}>
-                {service.title}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                {service.text}
-              </Typography>
+        <Button component={Link} to="/subscription" variant="contained" size="large" sx={{ mt: 4 }}>
+          See plans
+        </Button>
+      </Container>
+    </Box>
+    <Container maxWidth="lg" sx={{ py: { xs: 5, md: 8 } }}>
+      <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" } }}>
+        {services.map(({ icon: Icon, title, text }) => (
+          <Card key={title} variant="outlined" sx={{ height: "100%" }}>
+            <CardContent>
+              <Box sx={{ color: "primary.main", mb: 1.5 }}><Icon className="h-7 w-7" /></Box>
+              <Typography variant="h6" fontWeight={700}>{title}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{text}</Typography>
             </CardContent>
           </Card>
         ))}
-      </div>
-
-      <Box sx={{ mt: 6, textAlign: "center" }}>
-        <Button component={Link} to="/subscription" variant="contained" sx={{ fontWeight: 600 }}>
-          View Subscription Plans
-        </Button>
       </Box>
     </Container>
-  );
-};
+  </Box>
+);
 
 export default Services;

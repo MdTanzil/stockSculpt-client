@@ -1,105 +1,44 @@
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Container,
-  Typography,
-} from "@mui/material";
-import { BarChart3, Box as BoxIcon, ShieldCheck, ShoppingCart } from "lucide-react";
+import { Box, Button, Card, CardContent, Container, Typography } from "@mui/material";
+import { BarChart3, Box as BoxIcon, CalendarClock, ShieldCheck, ShoppingCart, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const About = () => {
-  const highlights = [
-    {
-      icon: BoxIcon,
-      title: "Product Management",
-      text: "Add, edit and organise every product in your shop with live stock levels, categories and pricing in one place.",
-    },
-    {
-      icon: ShoppingCart,
-      title: "Order Tracking",
-      text: "Create orders from your own stock, follow them from pending to completed, and keep a clear record of every sale.",
-    },
-    {
-      icon: BarChart3,
-      title: "Shop Insights",
-      text: "See total products, orders and revenue at a glance, with low-stock warnings so you never run out unnoticed.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Secure & Private",
-      text: "Every shop belongs to its owner. Your products, orders and shop data are only visible to you and your admins.",
-    },
-  ];
+const highlights = [
+  { icon: BoxIcon, title: "Inventory that stays true", text: "Products, batches and expiry dates with FEFO stock movement, low-stock warnings and one-click expired write-off." },
+  { icon: ShoppingCart, title: "Counter POS", text: "Barcode sales with cash-change math, bill discount, VAT, held sales, receipts and an end-of-day summary — on web and a lightweight Windows app." },
+  { icon: Star, title: "Loyalty built in", text: "Customers earn points on every purchase and redeem them at the counter, with a full points ledger and expiry tracking." },
+  { icon: BarChart3, title: "Reports you can trust", text: "Sales by product, category and month, inventory valuation and an expiry report — priced at what customers actually paid." },
+  { icon: CalendarClock, title: "Suppliers & purchase orders", text: "Order stock, receive it into dated batches, and keep every movement in an audit log." },
+  { icon: ShieldCheck, title: "Team roles", text: "Owner, manager, staff and viewer roles, staff invitations by email, and verified sign-in for every account." },
+];
 
-  return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
-      <Box sx={{ mx: "auto", maxWidth: "48rem", textAlign: "center" }}>
-        <Typography variant="h4" component="h1" fontWeight="bold" color="primary">
-          About StockSculpt
+const About = () => (
+  <Box>
+    <Box sx={{ background: "linear-gradient(135deg,#0b1f35,#123a63)", color: "#fff", py: { xs: 6, md: 9 } }}>
+      <Container maxWidth="md" sx={{ textAlign: "center" }}>
+        <Typography variant="h3" fontWeight={800}>About StockSculpt</Typography>
+        <Typography variant="h6" sx={{ mt: 2, opacity: 0.85, fontWeight: 400 }}>
+          One system for your shop’s stock, counter sales, customers and reports —
+          built for small shops and supershops alike.
         </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mt: 2, fontSize: "1.125rem" }}>
-          StockSculpt is a simple inventory management system for small shops.
-          It helps shop owners keep track of products, stock levels and orders
-          without spreadsheets or paperwork.
-        </Typography>
-      </Box>
-
-      <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {highlights.map((item) => (
-          <Card key={item.title} variant="outlined">
-            <CardContent sx={{ p: 3 }}>
-              <Box sx={{ color: "primary.main", display: "flex" }}>
-                <item.icon size={32} />
-              </Box>
-              <Typography variant="h6" component="h2" sx={{ mt: 2 }}>
-                {item.title}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                {item.text}
-              </Typography>
+        <Button component={Link} to="/register" variant="contained" size="large" sx={{ mt: 4 }}>
+          Start free
+        </Button>
+      </Container>
+    </Box>
+    <Container maxWidth="lg" sx={{ py: { xs: 5, md: 8 } }}>
+      <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" } }}>
+        {highlights.map(({ icon: Icon, title, text }) => (
+          <Card key={title} variant="outlined" sx={{ height: "100%" }}>
+            <CardContent>
+              <Box sx={{ color: "primary.main", mb: 1.5 }}><Icon className="h-7 w-7" /></Box>
+              <Typography variant="h6" fontWeight={700}>{title}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{text}</Typography>
             </CardContent>
           </Card>
         ))}
-      </div>
-
-      <Box
-        sx={{
-          mx: "auto",
-          mt: 6,
-          maxWidth: "48rem",
-          borderRadius: 2,
-          bgcolor: "primary.main",
-          p: 4,
-          textAlign: "center",
-          color: "white",
-        }}
-      >
-        <Typography variant="h5" component="h2" fontWeight="bold">
-          Ready to organise your shop?
-        </Typography>
-        <Typography sx={{ mt: 1, color: "rgba(255, 255, 255, 0.8)" }}>
-          Create your store account and start managing products and orders in
-          minutes.
-        </Typography>
-        <Button
-          component={Link}
-          to="/create-store-account"
-          variant="contained"
-          sx={{
-            mt: 3,
-            bgcolor: "white",
-            color: "primary.main",
-            fontWeight: 600,
-            "&:hover": { bgcolor: "#f3f4f6" },
-          }}
-        >
-          Create Your Store
-        </Button>
       </Box>
     </Container>
-  );
-};
+  </Box>
+);
 
 export default About;

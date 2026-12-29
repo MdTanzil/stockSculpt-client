@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { formatPrice } from "@/utils/currency";
 
 const headerCellSx = {
   textTransform: "uppercase",
@@ -60,7 +61,6 @@ const zebraRowSx = {
 
 const shortId = (id) => (id ? `#${String(id).slice(-6).toUpperCase()}` : "—");
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 const capitalize = (value) =>
   value ? value.charAt(0).toUpperCase() + value.slice(1) : value;

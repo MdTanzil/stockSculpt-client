@@ -127,7 +127,7 @@ const Login = () => {
               align="center"
               sx={{ mb: 1.5 }}
             >
-              Explore stockSculpt with a sample shop — no sign-up needed.
+              Explore StockSculpt with a sample shop — no sign-up needed.
             </Typography>
             <Box
               sx={{

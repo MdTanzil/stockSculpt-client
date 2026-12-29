@@ -19,6 +19,7 @@ import Typography from "@mui/material/Typography";
 import formatDate from "@/utils/formatDate";
 import OrderStatusBadge from "@/components/order-status-badge";
 import { ClipboardList, Pencil, SearchX, Trash } from "lucide-react";
+import { formatPrice } from "@/utils/currency";
 
 const getInitials = (name = "") =>
   name
@@ -28,7 +29,6 @@ const getInitials = (name = "") =>
     .slice(0, 2)
     .toUpperCase() || "PR";
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 const shortId = (id) => (id ? `#${String(id).slice(-6).toUpperCase()}` : "—");
 

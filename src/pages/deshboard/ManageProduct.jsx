@@ -33,6 +33,8 @@ import { downloadProductsCsv } from "@/utils/productCsv";
 import { printBarcodeLabels } from "@/utils/barcodeLabels";
 import { effectivePrice } from "@/utils/productPrice";
 import Checkbox from "@mui/material/Checkbox";
+import Pagination from "@mui/material/Pagination";
+import Box from "@mui/material/Box";
 import { nextSort, sortProducts } from "@/utils/productSort";
 import { Barcode, Download, Plus, Printer, Search, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -55,6 +57,7 @@ const ManageProduct = () => {
   const [labelsOpen, setLabelsOpen] = useState(false);
   const [labelSelection, setLabelSelection] = useState({});
   const [labelCopies, setLabelCopies] = useState(1);
+  const [page, setPage] = useState(1);
   const [editProduct, setEditProduct] = useState(null);
   // Product being duplicated: the dialog opens in add mode prefilled
   // from it, so saving creates a new product instead of updating.
@@ -183,17 +186,18 @@ const ManageProduct = () => {
 
   // The shop's plan limit, from the plans collection (same lookup the
   // server does when it enforces the limit on product creation).
-  const { data: plans = [] } = useQuery({
+  const { data: plans = [], isLoading: plansLoading } = useQuery({
     queryKey: ["plans"],
     queryFn: async () => {
       const res = await axiosSecure.get("/plans");
       return res.data;
     },
   });
-  const planLimit =
-    plans.find((plan) => plan.name === shop?.planName)?.productLimit ??
-    plans.find((plan) => plan.price === 0)?.productLimit ??
-    3;
+  const planLimit = plansLoading
+    ? Infinity
+    : plans.find((plan) => plan.name === shop?.planName)?.productLimit ??
+      plans.find((plan) => plan.price === 0)?.productLimit ??
+      3;
   const productCount = products?.length ?? 0;
   const atLimit = productCount >= planLimit;
 
@@ -908,7 +912,7 @@ const ManageProduct = () => {
               )}
             </Paper>
             <ProductTable
-              products={sortedProducts}
+              products={sortedProducts.slice((page - 1) * 25, page * 25)}
               sortKey={sort.key}
               sortDirection={sort.direction}
               onSort={handleSort}
@@ -928,6 +932,15 @@ const ManageProduct = () => {
               canDelete={canDelete}
               onWriteOffExpired={setWriteOffTarget}
             />
+            {sortedProducts.length > 25 && (
+              <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+                <Pagination
+                  count={Math.ceil(sortedProducts.length / 25)}
+                  page={Math.min(page, Math.ceil(sortedProducts.length / 25))}
+                  onChange={(_, value) => setPage(value)}
+                />
+              </Box>
+            )}
           </>
         )}
       </div>

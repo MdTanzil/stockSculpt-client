@@ -54,8 +54,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { formatPrice } from "@/utils/currency";
 
-const formatPrice = (value) => `$${(Number(value) || 0).toFixed(2)}`;
 
 const shortId = (id) => `#${String(id || "").slice(-6).toUpperCase()}`;
 
@@ -87,6 +87,11 @@ const POS = () => {
   // up) and how many 100-point blocks to redeem on this sale.
   const [loyalty, setLoyalty] = useState(null);
   const [redeemBlocks, setRedeemBlocks] = useState(0);
+  const [billDiscount, setBillDiscount] = useState("");
+  const [heldSales, setHeldSales] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("stocksculpt-held-sales")) || []; }
+    catch { return []; }
+  });
   // Look up the customer's points balance as the phone is typed.
   useEffect(() => {
     const phone = customerPhone.trim();
@@ -347,7 +352,14 @@ const POS = () => {
   const maxBlocks = maxRedeemBlocks(loyalty?.balance, total);
   const appliedBlocks = Math.min(redeemBlocks, maxBlocks);
   const loyaltyDiscount = appliedBlocks * LOYALTY_REDEEM_VALUE;
-  const payable = Math.max(0, total - loyaltyDiscount);
+  const discountValue = Math.min(
+    Math.max(Number(billDiscount) || 0, 0),
+    Math.max(total - loyaltyDiscount, 0)
+  );
+  const taxRate = Math.max(Number(shop?.taxRate) || 0, 0);
+  const taxAmount =
+    Math.round(Math.max(total - loyaltyDiscount - discountValue, 0) * (taxRate / 100) * 100) / 100;
+  const payable = Math.max(0, total - loyaltyDiscount - discountValue) + taxAmount;
   const earnPreview = customerPhone.trim()
     ? pointsForAmount(payable)
     : 0;
@@ -359,6 +371,45 @@ const POS = () => {
     paymentMethod === "cash" ? parseCashReceived(cashReceived) : null;
   const changeInfo =
     parsedCash === null ? null : cashChange(payable, parsedCash);
+
+  const saveHeld = (list) => {
+    setHeldSales(list);
+    localStorage.setItem("stocksculpt-held-sales", JSON.stringify(list));
+  };
+  const holdSale = () => {
+    if (cart.length === 0) return;
+    saveHeld([
+      ...heldSales,
+      {
+        id: Date.now(),
+        cart: cart.map((line) => ({ productId: line.product._id, quantity: line.quantity })),
+        customerName,
+        customerPhone,
+        label: customerName.trim() || `${cart.reduce((n, l) => n + l.quantity, 0)} items`,
+      },
+    ]);
+    setCart([]);
+    setCustomerName("");
+    setCustomerPhone("");
+    setBillDiscount("");
+    toast.success("Sale held. Resume it any time.");
+  };
+  const resumeSale = (held) => {
+    const lines = held.cart
+      .map((line) => {
+        const product = (products || []).find((p) => p._id === line.productId);
+        return product ? { product, quantity: line.quantity } : null;
+      })
+      .filter(Boolean);
+    if (lines.length === 0) {
+      toast.error("Those products are no longer available.");
+      return;
+    }
+    setCart(lines);
+    setCustomerName(held.customerName || "");
+    setCustomerPhone(held.customerPhone || "");
+    saveHeld(heldSales.filter((h) => h.id !== held.id));
+  };
 
   const handleCompleteSale = async () => {
     if (cart.length === 0) return;
@@ -373,6 +424,7 @@ const POS = () => {
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         pointsToRedeem: appliedBlocks * LOYALTY_REDEEM_BLOCK,
+        discountAmount: discountValue,
       });
       setSale(res.data);
       setSaleCash(parsedCash);
@@ -382,6 +434,7 @@ const POS = () => {
       setLoyalty(null);
       setRedeemBlocks(0);
       setCashReceived("");
+      setBillDiscount("");
       toast.success("Sale completed.");
       refetch();
       orderRefetch();
@@ -1035,6 +1088,31 @@ const POS = () => {
                     {formatPrice(total)}
                   </Typography>
                 </Box>
+                <TextField
+                  label="Bill discount"
+                  type="number"
+                  size="small"
+                  value={billDiscount}
+                  onChange={(e) => setBillDiscount(e.target.value)}
+                  sx={{ mt: 1.5 }}
+                  slotProps={{ htmlInput: { min: 0, step: "0.01" } }}
+                />
+                {(discountValue > 0 || taxAmount > 0 || appliedBlocks > 0) && (
+                  <>
+                    {discountValue > 0 && (
+                      <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1 }}>
+                        <Typography variant="body2" color="success.main" fontWeight={600}>Discount</Typography>
+                        <Typography variant="body2" color="success.main" fontWeight={700} className="tabular-nums">-{formatPrice(discountValue)}</Typography>
+                      </Box>
+                    )}
+                    {taxAmount > 0 && (
+                      <Box sx={{ display: "flex", justifyContent: "space-between", mt: 0.5 }}>
+                        <Typography variant="body2">VAT / tax ({taxRate}%)</Typography>
+                        <Typography variant="body2" fontWeight={700} className="tabular-nums">{formatPrice(taxAmount)}</Typography>
+                      </Box>
+                    )}
+                  </>
+                )}
                 {appliedBlocks > 0 && (
                   <>
                     <Box
@@ -1282,6 +1360,31 @@ const POS = () => {
                 >
                   {isCompleting ? "Completing..." : "Complete sale"}
                 </Button>
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  sx={{ mt: 1 }}
+                  onClick={holdSale}
+                  disabled={cart.length === 0}
+                >
+                  Hold sale
+                </Button>
+                {heldSales.length > 0 && (
+                  <Box sx={{ mt: 2 }}>
+                    <Typography variant="subtitle2" fontWeight={700}>
+                      Held sales ({heldSales.length})
+                    </Typography>
+                    {heldSales.map((held) => (
+                      <Box key={held.id} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 0.5 }}>
+                        <Typography variant="body2">{held.label}</Typography>
+                        <Box sx={{ display: "flex", gap: 0.5 }}>
+                          <Button size="small" onClick={() => resumeSale(held)}>Resume</Button>
+                          <Button size="small" color="error" onClick={() => saveHeld(heldSales.filter((h) => h.id !== held.id))}>Discard</Button>
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
               </>
             )}
           </CardContent>

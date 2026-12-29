@@ -11,6 +11,8 @@ import InputAdornment from "@mui/material/InputAdornment";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
+import Box from "@mui/material/Box";
+import Pagination from "@mui/material/Pagination";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -38,6 +40,7 @@ const ManageOrder = () => {
     canDelete,
   } = useShop();
   const [isLoading, setIsLoading] = useState(false);
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   // Filters for the orders table — separate from the dialog's product
@@ -512,7 +515,7 @@ const ManageOrder = () => {
             )}
           </Paper>
           <OrderTable
-            orders={filteredOrders}
+            orders={filteredOrders.slice((page - 1) * 25, page * 25)}
             totalCount={orders?.length ?? 0}
             hasActiveFilters={hasActiveFilters}
             onClearFilters={clearFilters}
@@ -526,6 +529,15 @@ const ManageOrder = () => {
             canEdit={canEdit}
             canDelete={canDelete}
           />
+          {filteredOrders.length > 25 && (
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+              <Pagination
+                count={Math.ceil(filteredOrders.length / 25)}
+                page={Math.min(page, Math.ceil(filteredOrders.length / 25))}
+                onChange={(_, value) => setPage(value)}
+              />
+            </Box>
+          )}
           <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
             <DialogTitle>Delete order?</DialogTitle>
             <DialogContent>

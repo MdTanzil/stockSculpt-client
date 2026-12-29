@@ -102,11 +102,11 @@ const ManageStaff = () => {
     }
     setIsAdding(true);
     try {
-      await axiosSecure.post(`/shop/${shop._id}/members`, {
+      const res = await axiosSecure.post(`/shop/${shop._id}/members`, {
         email: trimmedEmail,
         role,
       });
-      toast.success("Staff member added.");
+      toast.success(res.data.message || "Staff member added.");
       setEmail("");
       setRole("staff");
       refetch();
@@ -146,6 +146,18 @@ const ManageStaff = () => {
   };
 
   const members = team?.members || [];
+  const pending = team?.pending || [];
+  const cancelInvite = async (inviteEmail) => {
+    try {
+      await axiosSecure.delete(
+        `/shop/${shop._id}/members/pending/${encodeURIComponent(inviteEmail)}`
+      );
+      toast.success("Invitation cancelled.");
+      refetch();
+    } catch {
+      toast.error("Could not cancel the invitation.");
+    }
+  };
 
   return (
     <div>
@@ -158,9 +170,9 @@ const ManageStaff = () => {
         align="center"
         sx={{ mt: 1 }}
       >
-        Staff members need a StockSculpt account first — ask them to sign up,
-        then add them here by email. No invitation email is sent yet; once
-        added, your shop appears in their dashboard when they sign in.
+        Add staff by email. If they do not have an account yet, the
+        invitation stays pending and they join automatically when they
+        sign up with that email.
       </Typography>
 
       <Card sx={{ mt: 3 }}>
@@ -303,6 +315,23 @@ const ManageStaff = () => {
                     >
                       <Trash className="h-4 w-4" />
                     </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {pending.map((invite) => (
+                <TableRow key={invite.email} sx={zebraRowSx}>
+                  <TableCell sx={{ fontWeight: 500 }}>Invited</TableCell>
+                  <TableCell>{invite.email}</TableCell>
+                  <TableCell>
+                    <Chip label={`${invite.role} · pending`} color="warning" size="small" />
+                  </TableCell>
+                  <TableCell sx={{ color: "text.secondary" }}>
+                    {formatDate(invite.createdAt)}
+                  </TableCell>
+                  <TableCell align="right">
+                    <Button size="small" color="error" onClick={() => cancelInvite(invite.email)}>
+                      Cancel invite
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}

@@ -22,6 +22,9 @@ const ShopProvider = ({ children }) => {
       try {
         const response = await axiosSecure.get(`/shop/user`);
         setShop(response.data);
+        if (response.data?.currencySymbol) {
+          localStorage.setItem("stocksculpt-currency", response.data.currencySymbol);
+        }
       } catch (error) {
         console.error("Error fetching shop:", error);
       } finally {

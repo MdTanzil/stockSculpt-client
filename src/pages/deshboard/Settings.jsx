@@ -43,6 +43,8 @@ const Settings = () => {
     if (shop?._id) {
       setValue("name", shop.name || "");
       setValue("location", shop.location || "");
+      setValue("currencySymbol", shop.currencySymbol || "$");
+      setValue("taxRate", shop.taxRate ?? 0);
       setImageUrl(shop.logo || "");
     }
   }, [shop, setValue]);
@@ -68,10 +70,13 @@ const Settings = () => {
         name: data.name,
         location: data.location,
         logo: imageUrl,
+        currencySymbol: data.currencySymbol || "$",
+        taxRate: Math.max(Number(data.taxRate) || 0, 0),
       });
       // PUT /shop/:id returns the plain shop document — keep the role
       // from GET /api/shop/user so role-gated UI stays correct.
       setShop({ ...res.data, role: shop.role });
+      if (res.data.currencySymbol) localStorage.setItem("stocksculpt-currency", res.data.currencySymbol);
       toast.success("Shop settings saved successfully!");
     } catch (error) {
       toast.error("Failed to save settings. Please try again.");
@@ -192,6 +197,20 @@ const Settings = () => {
               error={!!errors.location}
               helperText={errors.location?.message}
             />
+            <div className="grid grid-cols-2 gap-4">
+              <TextField
+                label="Currency symbol"
+                {...register("currencySymbol")}
+                helperText="Shown on prices, e.g. $ or ৳"
+              />
+              <TextField
+                label="VAT / tax rate (%)"
+                type="number"
+                {...register("taxRate")}
+                helperText="Added at POS. 0 = no tax line."
+                slotProps={{ htmlInput: { min: 0, max: 100, step: "0.01" } }}
+              />
+            </div>
             <div className="grid gap-2">
               <Typography variant="body2" fontWeight={500}>
                 Shop Logo
