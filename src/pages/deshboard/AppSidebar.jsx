@@ -20,6 +20,7 @@ import {
   Home,
   Lock,
   ReceiptText,
+  Wallet,
   ScanBarcode,
   Settings,
   ShoppingCart,
@@ -85,6 +86,12 @@ const AppSidebar = ({ mobileOpen, onMobileClose }) => {
       title: "Reports",
       url: "/dashboard/reports",
       icon: BarChart3,
+      premium: true,
+    },
+    {
+      title: "Expenses",
+      url: "/dashboard/expenses",
+      icon: Wallet,
       premium: true,
     },
     {

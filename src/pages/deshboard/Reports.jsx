@@ -368,6 +368,18 @@ const Reports = () => {
       hint: "Completed orders",
     },
     {
+      title: "Expenses",
+      value: formatMoney(summary.totalExpenses ?? 0),
+      icon: DollarSign,
+      hint: "Shop costs in range",
+    },
+    {
+      title: "Net Profit",
+      value: formatMoney(summary.netProfit ?? 0),
+      icon: TrendingUp,
+      hint: "Revenue minus expenses",
+    },
+    {
       title: "Total Orders",
       value: summary.totalOrders ?? 0,
       icon: ShoppingCart,
@@ -505,12 +517,15 @@ const Reports = () => {
                 <TableCell sx={headerCellSx} align="right">
                   Revenue
                 </TableCell>
+                <TableCell sx={headerCellSx} align="right">
+                  Est. profit
+                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {salesByProduct.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} align="center">
+                  <TableCell colSpan={5} align="center">
                     No sales in this range.
                   </TableCell>
                 </TableRow>
@@ -523,6 +538,9 @@ const Reports = () => {
                     <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
                       {formatMoney(row.revenue)}
                     </TableCell>
+                    <TableCell align="right" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                      {row.profit == null ? "—" : formatMoney(row.profit)}
+                    </TableCell>
                   </TableRow>
                 ))
               )}
@@ -534,6 +552,9 @@ const Reports = () => {
                 </TableCell>
                 <TableCell align="right" sx={{ fontWeight: 700 }}>
                   Total {formatMoney(summary.totalRevenue)}
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>
+                  {formatMoney(salesByProduct.reduce((sum, r) => sum + (r.profit || 0), 0))}
                 </TableCell>
               </TableRow>
             </TableFooter>

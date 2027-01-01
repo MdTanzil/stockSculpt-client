@@ -101,6 +101,8 @@ const ManagePurchaseOrders = () => {
   // Pending confirm dialog: { action: "receive" | "cancel" | "delete", order }
   // (a MUI dialog, not window.confirm — it must be clickable everywhere).
   const [confirm, setConfirm] = useState(null);
+  const [paymentTarget, setPaymentTarget] = useState(null);
+  const [paidInput, setPaidInput] = useState("");
 
   const dialogTotal = items.reduce(
     (sum, item) =>
@@ -585,6 +587,46 @@ const ManagePurchaseOrders = () => {
         </DialogActions>
       </Dialog>
 
+      <Dialog open={!!paymentTarget} onClose={() => setPaymentTarget(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Record supplier payment</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Total {formatPrice(paymentTarget?.totalCost || 0)} · paid so far{" "}
+            {formatPrice(paymentTarget?.paidAmount || 0)} · due{" "}
+            {formatPrice((paymentTarget?.totalCost || 0) - (paymentTarget?.paidAmount || 0))}
+          </DialogContentText>
+          <TextField
+            label="Total paid amount"
+            type="number"
+            fullWidth
+            value={paidInput}
+            onChange={(e) => setPaidInput(e.target.value)}
+            slotProps={{ htmlInput: { min: 0, step: "0.01" } }}
+            helperText="Enter the full amount paid to the supplier so far."
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPaymentTarget(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={async () => {
+              try {
+                await axiosSecure.patch(`/purchase-orders/${paymentTarget._id}/payment`, {
+                  paidAmount: Number(paidInput) || 0,
+                });
+                toast.success("Payment recorded.");
+                setPaymentTarget(null);
+                purchaseOrderRefetch();
+              } catch (error) {
+                toast.error(error.response?.data?.error || "Could not record payment.");
+              }
+            }}
+          >
+            Save payment
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       {purchaseOrdersLoading ? (
         <Typography variant="body1" sx={{ mt: 2 }}>
           Loading purchase orders...
@@ -750,6 +792,21 @@ const ManagePurchaseOrders = () => {
                       color={STATUS_CHIP_COLOR[order.status] || "default"}
                       size="small"
                     />
+                    {order.status !== "canceled" && (
+                      <Chip
+                        label={
+                          (order.paidAmount || 0) >= order.totalCost
+                            ? "Paid"
+                            : (order.paidAmount || 0) > 0
+                              ? `Partial · due ${formatPrice(order.totalCost - order.paidAmount)}`
+                              : `Unpaid · due ${formatPrice(order.totalCost)}`
+                        }
+                        color={(order.paidAmount || 0) >= order.totalCost ? "success" : (order.paidAmount || 0) > 0 ? "warning" : "error"}
+                        size="small"
+                        variant="outlined"
+                        sx={{ ml: 0.5 }}
+                      />
+                    )}
                   </TableCell>
                   <TableCell sx={{ color: "text.secondary" }}>
                     {formatDate(order.createdAt)}
@@ -787,6 +844,17 @@ const ManagePurchaseOrders = () => {
                           <Printer className="h-4 w-4" />
                         </IconButton>
                       </Tooltip>
+                      {canEdit && order.status !== "canceled" && (
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            setPaymentTarget(order);
+                            setPaidInput(String(order.paidAmount || 0));
+                          }}
+                        >
+                          Record payment
+                        </Button>
+                      )}
                       {canEdit && order.status === "draft" && (
                           <Button
                             size="small"

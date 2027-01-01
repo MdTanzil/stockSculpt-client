@@ -17,6 +17,7 @@ import ManageOrder from "../pages/deshboard/ManageOrder";
 import ManageProduct from "../pages/deshboard/ManageProduct";
 import ManagePurchaseOrders from "../pages/deshboard/ManagePurchaseOrders";
 import Reports from "../pages/deshboard/Reports";
+import Expenses from "../pages/deshboard/Expenses";
 import ManageStaff from "../pages/deshboard/ManageStaff";
 import POS from "../pages/deshboard/POS";
 import Scan from "../pages/deshboard/Scan";
@@ -158,6 +159,16 @@ const router = createBrowserRouter([
           <PrivateRouter>
             <PremiumRouter feature="Reports">
               <Reports />
+            </PremiumRouter>
+          </PrivateRouter>
+        ),
+      },
+      {
+        path: "expenses",
+        element: (
+          <PrivateRouter>
+            <PremiumRouter feature="Expenses">
+              <Expenses />
             </PremiumRouter>
           </PrivateRouter>
         ),

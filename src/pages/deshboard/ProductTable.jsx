@@ -258,6 +258,15 @@ const ProductTable = ({
                 ) : (
                   formatPrice(product.price)
                 )}
+                {product.costPrice != null && (
+                  <Typography variant="caption" display="block" color="text.secondary">
+                    Cost {formatPrice(product.costPrice)} · margin{" "}
+                    {formatPrice(effectivePrice(product) - product.costPrice)}
+                    {effectivePrice(product) > 0
+                      ? ` (${Math.round(((effectivePrice(product) - product.costPrice) / effectivePrice(product)) * 100)}%)`
+                      : ""}
+                  </Typography>
+                )}
               </TableCell>
               <TableCell align="right">
                 {product.rating != null && product.rating !== "" ? (

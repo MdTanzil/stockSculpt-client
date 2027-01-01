@@ -50,6 +50,9 @@ loyalty points, suppliers and reports in one dashboard.
 ### 📊 Reports & dashboard
 - Revenue chart (6 months), KPI cards, low-stock banner, recent orders
 - Sales by product / category / month, best sellers, inventory valuation
+- **Expenses page** — rent/salary/utility tracking; Reports shows expenses + net profit
+- **Cost price + margin** — optional per product; margin in table, estimated profit in Reports
+- **Supplier due tracking** — record PO payments, Unpaid/Partial/Paid, total due per supplier
 - **Expiry report** — dated batches soonest-first, days left, value at risk
 - Date-range filter, CSV + PDF export; dark mode
 

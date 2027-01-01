@@ -332,6 +332,7 @@ const ManageProduct = () => {
     setValue("description", product.description);
     setValue("price", product.price);
     setValue("discountPrice", product.discountPrice ?? "");
+    setValue("costPrice", product.costPrice ?? "");
     setValue("stock", product.stock);
     setValue("lowStockThreshold", product.lowStockThreshold ?? "");
     setValue("category", product.category);
@@ -574,6 +575,15 @@ const ManageProduct = () => {
                     errors.discountPrice?.message ||
                     "Lower than the regular price to put this product on sale. Leave empty for no discount."
                   }
+                />
+                <TextField
+                  id="costPrice"
+                  label="Cost price (optional)"
+                  type="number"
+                  fullWidth
+                  {...register("costPrice")}
+                  helperText="What you pay per unit — used for margin and profit reports."
+                  slotProps={{ htmlInput: { min: 0, step: "0.01" } }}
                 />
                 <TextField
                   id="stock"

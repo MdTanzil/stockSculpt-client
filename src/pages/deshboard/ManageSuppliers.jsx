@@ -346,6 +346,7 @@ const ManageSuppliers = () => {
                 <TableCell sx={headerCellSx}>Email</TableCell>
                 <TableCell sx={headerCellSx}>Phone</TableCell>
                 <TableCell sx={headerCellSx}>Address</TableCell>
+                <TableCell sx={headerCellSx} align="right">Total due</TableCell>
                 <TableCell sx={headerCellSx} align="right">
                   Action
                 </TableCell>
@@ -361,6 +362,9 @@ const ManageSuppliers = () => {
                   <TableCell>{supplier.email || "—"}</TableCell>
                   <TableCell>{supplier.phone || "—"}</TableCell>
                   <TableCell>{supplier.address || "—"}</TableCell>
+                  <TableCell align="right" className="tabular-nums" sx={{ fontWeight: supplier.totalDue > 0 ? 700 : 400, color: supplier.totalDue > 0 ? "error.main" : "text.secondary" }}>
+                    {supplier.totalDue > 0 ? `$${supplier.totalDue.toFixed(2)}` : "—"}
+                  </TableCell>
                   <TableCell align="right">
                     {!canEdit && !canDelete ? (
                       <Typography variant="body2" color="text.secondary">
@@ -395,7 +399,7 @@ const ManageSuppliers = () => {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={6} sx={{ color: "text.secondary" }}>
+                <TableCell colSpan={7} sx={{ color: "text.secondary" }}>
                   {filteredSuppliers.length !== suppliers.length
                     ? `Showing ${filteredSuppliers.length} of ${suppliers.length} suppliers`
                     : `${suppliers.length} supplier${
